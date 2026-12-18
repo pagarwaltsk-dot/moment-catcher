@@ -86,6 +86,7 @@
   #viewer img,#viewer video{max-width:100%;max-height:100%}
   #viewer .vbar{display:flex;gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap}
   #viewer .vbar button{flex:1;padding:12px 4px;font-size:14px;min-width:56px}
+  #photoTools{padding-bottom:0 !important}
   #viewer .info{color:var(--muted);font-size:13px;text-align:center;padding:8px}
 
   /* Teach */
@@ -132,6 +133,13 @@
         </div>
       </div>
 
+      <label for="quality">Photo size</label>
+      <select id="quality">
+        <option value="hd" selected>Full HD (best for most phones)</option>
+        <option value="4k">4K (sharper, more battery and storage)</option>
+      </select>
+
+      <label class="check"><input type="checkbox" id="enhanceOn" checked> ✨ Auto-enhance photos (brighter, clearer, iPhone-style look)</label>
       <label class="check"><input type="checkbox" id="clipsOn" checked> Also record short clips for reels</label>
       <label class="check"><input type="checkbox" id="petsOn" checked> Catch cute pet moments (dogs, cats, birds)</label>
       <label class="check"><input type="checkbox" id="candidMode" checked> Prefer candid (natural moments over posing)</label>
@@ -197,6 +205,7 @@
         <option value="score">Best first</option>
         <option value="loved">Loved first</option>
       </select>
+      <button id="enhanceAllBtn">✨ Enhance all shown</button>
       <button id="zipBtn">⬇️ Download all (ZIP)</button>
       <button id="deleteAllBtn" class="danger">🗑️ Delete shown</button>
     </div>
@@ -272,6 +281,10 @@
 <div id="viewer">
   <div class="imgwrap" id="viewerMedia"></div>
   <div class="info" id="viewerInfo"></div>
+  <div class="vbar" id="photoTools">
+    <button id="compareBtn">✨ Enhanced · tap for original</button>
+    <button id="portraitBtn">🧍 Portrait blur</button>
+  </div>
   <div class="vbar">
     <button id="prevBtn">‹</button>
     <button id="loveBtn" class="love">❤️</button>
@@ -284,14 +297,195 @@
   </div>
 </div>
 
+<script id="enhancerSrc" type="text/x-worker">
+/* Moment Catcher photo enhancer.
+   Runs in a background worker so the camera never stutters.
+   base:   Uint8ClampedArray RGBA of the chosen frame
+   others: RGBA arrays of the next frames (same size) for noise reduction
+   face:   {x,y,w,h} in 0..1 or null
+*/
+function enhance(base, others, w, h, face, strength){
+  const N = w * h, k = strength == null ? 1 : strength;
+  const R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+
+  // 1. Multi-frame noise reduction: average pixels that did not move between frames
+  for (let i = 0, j = 0; i < N; i++, j += 4){
+    let r = base[j], g = base[j+1], b = base[j+2], n = 1;
+    for (const o of others){
+      const d = Math.abs(o[j] - base[j]) + Math.abs(o[j+1] - base[j+1]) + Math.abs(o[j+2] - base[j+2]);
+      if (d < 66){ r += o[j]; g += o[j+1]; b += o[j+2]; n++; }
+    }
+    R[i] = r / n / 255; G[i] = g / n / 255; B[i] = b / n / 255;
+  }
+
+  // 1b. Remove colour speckles: smooth colour, keep detail in brightness
+  {
+    const Y = new Float32Array(N), U = new Float32Array(N), V = new Float32Array(N);
+    for (let i = 0; i < N; i++){ const y = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i]; Y[i] = y; U[i] = B[i] - y; V[i] = R[i] - y; }
+    const Ub = boxBlur(U, w, h, 2), Vb = boxBlur(V, w, h, 2);
+    for (let i = 0; i < N; i++){
+      const y = Y[i], v = Vb[i], u = Ub[i];
+      R[i] = y + v; B[i] = y + u; G[i] = (y - 0.299 * R[i] - 0.114 * B[i]) / 0.587;
+    }
+  }
+
+  // 2. White balance (gentle grey-world)
+  let sr = 0, sg = 0, sb = 0, cnt = 0;
+  for (let i = 0; i < N; i += 7){
+    const l = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i];
+    if (l > 0.08 && l < 0.92){ sr += R[i]; sg += G[i]; sb += B[i]; cnt++; }
+  }
+  if (cnt){
+    const avg = (sr + sg + sb) / 3;
+    const gr = clampN(1 + (avg / sr - 1) * 0.55 * k, 0.88, 1.15);
+    const gg = clampN(1 + (avg / sg - 1) * 0.55 * k, 0.88, 1.15);
+    const gb = clampN(1 + (avg / sb - 1) * 0.55 * k, 0.88, 1.15);
+    for (let i = 0; i < N; i++){ R[i] *= gr; G[i] *= gg; B[i] *= gb; }
+  }
+
+  // 3. Levels: stretch so the darkest and brightest parts use the full range
+  const L = new Float32Array(N);
+  const hist = new Uint32Array(1024);
+  for (let i = 0; i < N; i++){
+    const l = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i]; L[i] = l;
+    hist[Math.min(1023, Math.max(0, (l * 1023) | 0))]++;
+  }
+  const pct = p => { let s = 0, lim = N * p; for (let i = 0; i < 1024; i++){ s += hist[i]; if (s >= lim) return i / 1023; } return 1; };
+  let lo = Math.min(pct(0.004), 0.10), hi = Math.max(pct(0.996), 0.80);
+  lo *= k; hi = 1 - (1 - hi) * k;
+  const span = Math.max(0.3, hi - lo);
+  for (let i = 0; i < N; i++){
+    R[i] = (R[i] - lo) / span; G[i] = (G[i] - lo) / span; B[i] = (B[i] - lo) / span; L[i] = (L[i] - lo) / span;
+  }
+
+  // 4. Faces first: brighten or calm the exposure so faces look right
+  let ev = 1;
+  if (face && face.w > 0.02){
+    const x0 = Math.max(0, (face.x + face.w * 0.2) * w | 0), x1 = Math.min(w, (face.x + face.w * 0.8) * w | 0);
+    const y0 = Math.max(0, (face.y + face.h * 0.2) * h | 0), y1 = Math.min(h, (face.y + face.h * 0.8) * h | 0);
+    let s = 0, c = 0;
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2){ s += L[y * w + x]; c++; }
+    if (c){ const m = s / c; ev = clampN(Math.pow(0.56 / Math.max(m, 0.05), 0.6), 0.85, 1.5); }
+  }
+  ev = 1 + (ev - 1) * k;
+
+  // 5. Local tone mapping ("HDR look"): lift shadows, protect highlights
+  const S = 8, sw = Math.ceil(w / S), sh = Math.ceil(h / S);
+  let small = new Float32Array(sw * sh);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++){
+    let s = 0, c = 0;
+    for (let yy = y * S; yy < Math.min(h, y * S + S); yy += 2) for (let xx = x * S; xx < Math.min(w, x * S + S); xx += 2){ s += L[yy * w + xx]; c++; }
+    small[y * sw + x] = c ? s / c : 0;
+  }
+  const illum = boxBlur(boxBlur(small, sw, sh, 6), sw, sh, 6);
+  const detailBase = boxBlur(small, sw, sh, 1);
+
+  const sample = (m, fx, fy) => {
+    const x = Math.min(sw - 1.001, Math.max(0, fx)), y = Math.min(sh - 1.001, Math.max(0, fy));
+    const x0 = x | 0, y0 = y | 0, ax = x - x0, ay = y - y0, i = y0 * sw + x0;
+    const x1 = Math.min(sw - 1, x0 + 1) - x0, y1 = (Math.min(sh - 1, y0 + 1) - y0) * sw;
+    return (m[i] * (1 - ax) + m[i + x1] * ax) * (1 - ay) + (m[i + y1] * (1 - ax) + m[i + y1 + x1] * ax) * ay;
+  };
+
+  for (let y = 0; y < h; y++){
+    const fy = (y + 0.5) / S - 0.5;
+    for (let x = 0; x < w; x++){
+      const i = y * w + x, fx = (x + 0.5) / S - 0.5;
+      const b = sample(illum, fx, fy) * ev;
+      let gain = ev;
+      if (b < 0.5) gain *= 1 + 0.6 * k * Math.pow((0.5 - b) / 0.5, 1.3);   // shadows up
+      if (b > 0.72) gain *= 1 - 0.22 * k * Math.min(1, (b - 0.72) / 0.28); // highlights down
+      // clarity: a little extra local contrast
+      const l = L[i] * gain;
+      const md = sample(detailBase, fx, fy) * gain;
+      const add = 0.2 * k * (l - md);
+      R[i] = R[i] * gain + add; G[i] = G[i] * gain + add; B[i] = B[i] * gain + add;
+    }
+  }
+
+  // 6. Gentle S-curve, vibrance (skin protected), warmth; then soft highlight roll-off
+  const out = new Uint8ClampedArray(N * 4);
+  for (let i = 0, j = 0; i < N; i++, j += 4){
+    let r = R[i], g = G[i], b = B[i];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    const sat = mx > 0 ? (mx - mn) / mx : 0;
+    const skin = r > g && g > b && (r - b) > 0.06 && (g - b) / Math.max(r - b, 1e-4) > 0.25 && (g - b) / Math.max(r - b, 1e-4) < 0.75;
+    let vib = 0.26 * k * (1 - sat) * (skin ? 0.35 : 1);
+    r = l + (r - l) * (1 + vib); g = l + (g - l) * (1 + vib); b = l + (b - l) * (1 + vib);
+    r *= 1 + 0.025 * k; b *= 1 - 0.025 * k;                         // slight warmth
+    r = tone(r, k); g = tone(g, k); b = tone(b, k);
+    out[j] = r * 255; out[j+1] = g * 255; out[j+2] = b * 255; out[j+3] = 255;
+  }
+
+  // 7. Fine sharpening on the result
+  if (k > 0){
+    const src = out.slice(0), a = 0.3 * k;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+      const j = (y * w + x) * 4, up = j - w * 4, dn = j + w * 4;
+      for (let c = 0; c < 3; c++){
+        const v = src[j + c];
+        const lap = 4 * v - src[j + c - 4] - src[j + c + 4] - src[up + c] - src[dn + c];
+        const m = Math.abs(lap) < 10 ? 0 : lap;            // don't sharpen grain
+        out[j + c] = v + a * Math.max(-40, Math.min(40, m));
+      }
+    }
+  }
+  return out;
+}
+
+function tone(v, k){
+  if (v < 0) return 0;
+  const s = v * v * (3 - 2 * Math.min(v, 1));                // s-curve
+  v = v * (1 - 0.14 * k) + s * 0.14 * k;
+  if (v > 0.85) v = 0.85 + (1 - Math.exp(-(v - 0.85) * 4)) * 0.15 / (1 - Math.exp(-0.6)); // soft roll-off
+  return Math.min(1, v);
+}
+function clampN(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function boxBlur(src, w, h, r){
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++){
+    let s = 0, c = 0;
+    for (let x = -r; x <= r; x++) if (x >= 0 && x < w){ s += src[y * w + x]; c++; }
+    for (let x = 0; x < w; x++){
+      tmp[y * w + x] = s / c;
+      const a = x - r, b = x + r + 1;
+      if (a >= 0){ s -= src[y * w + a]; c--; }
+      if (b < w){ s += src[y * w + b]; c++; }
+    }
+  }
+  for (let x = 0; x < w; x++){
+    let s = 0, c = 0;
+    for (let y = -r; y <= r; y++) if (y >= 0 && y < h){ s += tmp[y * w + x]; c++; }
+    for (let y = 0; y < h; y++){
+      out[y * w + x] = s / c;
+      const a = y - r, b = y + r + 1;
+      if (a >= 0){ s -= tmp[a * w + x]; c--; }
+      if (b < h){ s += tmp[b * w + x]; c++; }
+    }
+  }
+  return out;
+}
+
+self.onmessage = e => {
+  const { id, base, others, w, h, face, strength } = e.data;
+  try {
+    const out = enhance(new Uint8ClampedArray(base), (others || []).map(o => new Uint8ClampedArray(o)), w, h, face, strength);
+    self.postMessage({ id, data: out.buffer }, [out.buffer]);
+  } catch (err) { self.postMessage({ id, error: String(err) }); }
+};
+</script>
+
 <script type="module">
-import { FilesetResolver, FaceLandmarker, ImageEmbedder, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
+import { FilesetResolver, FaceLandmarker, ImageEmbedder, ObjectDetector, ImageSegmenter } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
 
 const WASM_PATH = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
 const MODELS = {
   face:  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
   embed: "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite",
   pets:  "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
+  seg:   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+  seg2:  "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite",
 };
 
 /* ---------- Settings ---------- */
@@ -440,6 +634,44 @@ $("candidMode").checked = loadSetting("candid", "1") === "1";
 $("aiView").checked     = loadSetting("aiview", "0") === "1";
 $("clipsOn").checked    = loadSetting("clips", "1") === "1";
 $("petsOn").checked     = loadSetting("pets", "1") === "1";
+$("enhanceOn").checked  = loadSetting("enhance", "1") === "1";
+$("quality").value      = loadSetting("quality", "hd");
+
+/* ---------- Photo enhancer (runs in a background worker) ---------- */
+let enhWorker = null, enhSeq = 0;
+const enhWaiting = new Map();
+function getEnhancer(){
+  if (enhWorker) return enhWorker;
+  try {
+    const url = URL.createObjectURL(new Blob([document.getElementById("enhancerSrc").textContent], { type: "text/javascript" }));
+    enhWorker = new Worker(url);
+    enhWorker.onmessage = e => { const r = enhWaiting.get(e.data.id); if (r){ enhWaiting.delete(e.data.id); r(e.data); } };
+  } catch (e) { console.warn("enhancer unavailable", e); enhWorker = null; }
+  return enhWorker;
+}
+/* base / extras: ImageData of the same size. Returns ImageData, or null if it failed. */
+function runEnhance(base, extras, face, strength = 1){
+  const wk = getEnhancer();
+  if (!wk) return Promise.resolve(null);
+  const id = ++enhSeq, w = base.width, h = base.height;
+  const others = (extras || []).filter(x => x.width === w && x.height === h).map(x => x.data.buffer);
+  return new Promise(res => {
+    const timer = setTimeout(() => { enhWaiting.delete(id); res(null); }, 20000);
+    enhWaiting.set(id, d => { clearTimeout(timer); res(d.data ? new ImageData(new Uint8ClampedArray(d.data), w, h) : null); });
+    wk.postMessage({ id, base: base.data.buffer, others, w, h, face: face || null, strength }, [base.data.buffer, ...others]);
+  });
+}
+function imageDataToBlob(img){
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  c.getContext("2d").putImageData(img, 0, 0);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+}
+async function blobToImageData(blob){
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  const x = c.getContext("2d"); x.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+  return x.getImageData(0, 0, c.width, c.height);
+}
 
 async function refreshCount(){
   try { $("galleryCount").textContent = (await dbCount("photos")) + (await dbCount("clips")) + (await dbCount("reels")); } catch(e){}
@@ -485,7 +717,7 @@ const bestCanvas = document.createElement("canvas");
 const bctx = bestCanvas.getContext("2d");
 
 let stream = null, running = false, timer = null, wakeLock = null;
-let level, candidMode, aiView, eventName, clipsOn, petsOn;
+let level, candidMode, aiView, eventName, clipsOn, petsOn, enhanceOn;
 let baseline = 0, sharpHistory = [];
 let momentEnd = 0, bestScore = -1, bestInfo = null, cooldownUntil = 0, tasteOnlyUntil = 0;
 let recentThumbs = [];
@@ -508,6 +740,9 @@ async function start(){
   saveSetting("aiview", $("aiView").checked ? "1" : "0");
   saveSetting("clips", $("clipsOn").checked ? "1" : "0");
   saveSetting("pets", $("petsOn").checked ? "1" : "0");
+  saveSetting("enhance", $("enhanceOn").checked ? "1" : "0");
+  saveSetting("quality", $("quality").value);
+  enhanceOn = $("enhanceOn").checked;
   level = LEVELS[$("sensitivity").value];
   candidMode = $("candidMode").checked;
   aiView = $("aiView").checked;
@@ -520,7 +755,9 @@ async function start(){
     $("status").textContent = "Starting camera…";
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: $("facing").value, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      video: $("quality").value === "4k"
+        ? { facingMode: $("facing").value, width: { ideal: 3840 }, height: { ideal: 2160 } }
+        : { facingMode: $("facing").value, width: { ideal: 1920 }, height: { ideal: 1080 } }
     });
     video.srcObject = stream;
     await video.play();
@@ -819,7 +1056,7 @@ function analyse(now){
 
   if (aiView) drawOverlay(faces, pets, score, reason); else octx.clearRect(0, 0, overlay.width, overlay.height);
 
-  const info = { cx, f };
+  const info = { cx, f, faceBox: big.length ? main.box : null };
   if (clipsOn && slots.length) clipTick(now, score, info);
 
   // Photo moment
@@ -833,10 +1070,26 @@ function analyse(now){
   }
 }
 
+/* The chosen frame plus the next two video frames: averaging them removes grain (like a phone's night/HDR mode) */
+const extraCanvases = [document.createElement("canvas"), document.createElement("canvas")];
+let grabGen = 0, extraCount = 0;
 function grabFrame(){
+  const g = ++grabGen; extraCount = 0;
   bestCanvas.width = video.videoWidth;
   bestCanvas.height = video.videoHeight;
   bctx.drawImage(video, 0, 0);
+  if (!enhanceOn || bestCanvas.width * bestCanvas.height > 4600000) return;   // 4K: skip extra frames to save memory
+  const next = i => {
+    if (i >= extraCanvases.length || g !== grabGen) return;
+    const cb = () => {
+      if (g !== grabGen) return;
+      const c = extraCanvases[i]; c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext("2d").drawImage(video, 0, 0);
+      extraCount = i + 1; next(i + 1);
+    };
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(cb); else setTimeout(cb, 40);
+  };
+  next(0);
 }
 
 function thumbOf(canvas){
@@ -856,9 +1109,18 @@ async function finishMoment(){
   cooldownUntil = now + level.cooldown;
 
   const score = bestScore, info = bestInfo || {};
-  const blob = await new Promise(r => bestCanvas.toBlob(r, "image/jpeg", 0.92));
-  if (!blob) return;
-  await dbAdd("photos", { time: Date.now(), event: eventName, score: Math.round(score * 100), blob,
+  // Take copies now, before the next moment can change the canvases
+  const w = bestCanvas.width, h = bestCanvas.height;
+  const baseData = enhanceOn ? bctx.getImageData(0, 0, w, h) : null;
+  const extras = enhanceOn ? extraCanvases.slice(0, extraCount).map(c => c.getContext("2d").getImageData(0, 0, w, h)) : [];
+  const orig = await new Promise(r => bestCanvas.toBlob(r, "image/jpeg", 0.92));
+  if (!orig) return;
+  let blob = orig, keepOrig = null;
+  if (baseData){
+    const out = await runEnhance(baseData, extras, info.faceBox, 1);
+    if (out){ const eb = await imageDataToBlob(out); if (eb){ blob = eb; keepOrig = orig; } }
+  }
+  await dbAdd("photos", { time: Date.now(), event: eventName, score: Math.round(score * 100), blob, orig: keepOrig,
                           f: info.f, emb: info.emb, cx: info.cx, liked: 0 });
 
   savedPhotos++; updateCount();
@@ -929,6 +1191,7 @@ async function loadTab(){
   sel.innerHTML = `<option value="">All albums (${items.length})</option>` + events.map(e => `<option>${escapeHtml(e)}</option>`).join("");
   if (events.includes(keep)) sel.value = keep;
   $("zipBtn").style.display = tab === "photos" ? "" : "none";
+  $("enhanceAllBtn").style.display = tab === "photos" ? "" : "none";
   renderGrid();
 }
 
@@ -980,16 +1243,23 @@ function stamp(t){ const d = new Date(t), p = n => String(n).padStart(2, "0"); r
 function extOf(blob){ return (blob.type || "").includes("mp4") ? "mp4" : (blob.type || "").includes("webm") ? "webm" : "jpg"; }
 function fileName(p, kind){ return `${safeName(p.event)}_${kind || tab}_${stamp(p.time)}_${p.id}.${extOf(p.blob)}`; }
 
-function openViewer(i){
+let showOrig = false, toolBusy = false;
+function openViewer(i, keepCompare){
+  if (i !== viewIndex || !keepCompare) showOrig = false;
   viewIndex = i;
   const p = shown[i];
   if (viewerUrl) URL.revokeObjectURL(viewerUrl);
-  viewerUrl = URL.createObjectURL(p.blob);
+  viewerUrl = URL.createObjectURL(showOrig && p.orig ? p.orig : p.blob);
   const box = $("viewerMedia");
   if (tab === "photos") box.innerHTML = `<img src="${viewerUrl}" alt="">`;
   else box.innerHTML = `<video src="${viewerUrl}" controls autoplay playsinline loop></video>`;
   if (tab === "clips"){ const v = box.querySelector("video"); v.addEventListener("loadedmetadata", () => { try { v.currentTime = Math.max(0, (p.offset || 0) - 1); } catch(e){} }, { once: true }); }
   const isPhoto = tab === "photos";
+  $("photoTools").style.display = isPhoto ? "" : "none";
+  if (isPhoto && !toolBusy){
+    $("compareBtn").textContent = !p.orig ? "✨ Enhance this photo" : showOrig ? "Original · tap for enhanced" : "✨ Enhanced · tap for original";
+    $("portraitBtn").textContent = "🧍 Portrait blur";
+  }
   $("loveBtn").style.display = isPhoto ? "" : "none";
   $("nopeBtn").style.display = isPhoto ? "" : "none";
   $("loveBtn").textContent = p.liked === 1 ? "❤️ Loved" : "❤️";
@@ -1020,6 +1290,103 @@ async function shareBlob(blob, name, title){
   }
   download(blob, name);
 }
+
+/* ---- Enhance / compare / portrait ---- */
+async function enhancePhoto(p){
+  const src = p.orig || p.blob;               // always enhance from the untouched original
+  const img = await blobToImageData(src);
+  const out = await runEnhance(img, [], null, 1);
+  if (!out) throw new Error("enhancer did not run");
+  const nb = await imageDataToBlob(out);
+  p.orig = src; p.blob = nb;
+  await dbPut("photos", p);
+}
+$("compareBtn").onclick = async () => {
+  const p = shown[viewIndex];
+  if (!p || toolBusy) return;
+  if (p.orig){ showOrig = !showOrig; openViewer(viewIndex, true); return; }
+  toolBusy = true; $("compareBtn").textContent = "Enhancing…";
+  try { await enhancePhoto(p); }
+  catch (e) { alert("Could not enhance this photo: " + (e.message || e)); }
+  toolBusy = false; showOrig = false; openViewer(viewIndex, true); renderGridKeepViewer();
+};
+
+let segAI = null;
+async function loadSegmenter(){
+  if (segAI) return segAI;
+  if (!files) files = await FilesetResolver.forVisionTasks(WASM_PATH);
+  const opts = url => ({ baseOptions: { modelAssetPath: url }, runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false });
+  try { segAI = await makeTask(ImageSegmenter, opts(MODELS.seg)); }
+  catch (e) { segAI = await makeTask(ImageSegmenter, opts(MODELS.seg2)); }
+  return segAI;
+}
+async function portraitPhoto(p){
+  const seg = await loadSegmenter();
+  const bmp = await createImageBitmap(p.blob);
+  const w = bmp.width, h = bmp.height;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"); x.drawImage(bmp, 0, 0);
+  const res = seg.segment(c);
+  const masks = res.confidenceMasks || [];
+  if (!masks.length) throw new Error("no mask");
+  // multiclass model: mask 0 is background. Single-mask model: mask 0 is the person.
+  const m0 = masks[0], mw = m0.width, mh = m0.height;
+  const raw = m0.getAsFloat32Array();
+  const person = new Float32Array(mw * mh);
+  for (let i = 0; i < person.length; i++) person[i] = masks.length > 1 ? 1 - raw[i] : raw[i];
+  masks.forEach(m => m.close && m.close());
+  let mean = 0; for (let i = 0; i < person.length; i++) mean += person[i]; mean /= person.length;
+  if (mean < 0.03) return false;
+
+  // blurred background
+  const bc = document.createElement("canvas"); bc.width = w; bc.height = h;
+  const bx = bc.getContext("2d");
+  bx.filter = `blur(${Math.max(6, Math.round(Math.max(w, h) / 110))}px)`;
+  bx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+  const sharp = x.getImageData(0, 0, w, h), soft = bx.getImageData(0, 0, w, h);
+  const sd = sharp.data, bd = soft.data;
+  for (let y = 0; y < h; y++){
+    const my = Math.min(mh - 1, (y * mh / h) | 0);
+    for (let xx = 0; xx < w; xx++){
+      const mx = Math.min(mw - 1, (xx * mw / w) | 0);
+      let a = person[my * mw + mx];
+      a = a <= 0.35 ? 0 : a >= 0.7 ? 1 : (a - 0.35) / 0.35;      // soft edge
+      const j = (y * w + xx) * 4;
+      sd[j]   = sd[j]   * a + bd[j]   * (1 - a);
+      sd[j+1] = sd[j+1] * a + bd[j+1] * (1 - a);
+      sd[j+2] = sd[j+2] * a + bd[j+2] * (1 - a);
+    }
+  }
+  const nb = await imageDataToBlob(sharp);
+  if (!p.orig) p.orig = p.blob;
+  p.blob = nb;
+  await dbPut("photos", p);
+  return true;
+}
+$("portraitBtn").onclick = async () => {
+  const p = shown[viewIndex];
+  if (!p || toolBusy) return;
+  toolBusy = true; $("portraitBtn").textContent = "Working… (first time loads the AI)";
+  try {
+    const ok = await portraitPhoto(p);
+    if (!ok) alert("No person found close enough for the portrait effect. It works best when someone fills a good part of the photo.");
+  } catch (e) { alert("The portrait effect couldn't start. " + (e && e.message ? e.message : "Its AI didn't load. Check the internet connection and try again.")); }
+  toolBusy = false; showOrig = false; openViewer(viewIndex, true); renderGridKeepViewer();
+};
+function renderGridKeepViewer(){ const i = viewIndex; renderGrid(); viewIndex = i; }
+
+$("enhanceAllBtn").onclick = async () => {
+  const todo = shown.filter(p => !p.orig);
+  if (!todo.length){ alert("All shown photos are already enhanced."); return; }
+  const btn = $("enhanceAllBtn"), old = btn.textContent; btn.disabled = true;
+  let n = 0;
+  for (const p of todo){
+    btn.textContent = `Enhancing ${++n} of ${todo.length}…`;
+    try { await enhancePhoto(p); } catch (e) { console.warn(e); }
+  }
+  btn.disabled = false; btn.textContent = old;
+  renderGrid();
+};
 
 /* ---- Feedback that teaches the taste model ---- */
 async function setLiked(p, value){
@@ -1376,6 +1743,7 @@ async function makeReel(){
       await waitFor(() => audioCtx.currentTime >= at, 1000);
     }
 
+    const lookOn = loadSetting("enhance", "1") === "1";   // same brighter look on clips
     const chunks = [];
     recorder = new MediaRecorder(new MediaStream(tracks), outMime ? { mimeType: outMime, videoBitsPerSecond: 5000000 } : { videoBitsPerSecond: 5000000 });
     recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -1435,7 +1803,9 @@ async function makeReel(){
           }
           const local = el - s.start, p = local / s.len;
           if (s.kind === "clip" && s.ready && s.v && s.v.videoWidth){
+            if (lookOn) ctx.filter = "brightness(1.05) contrast(1.08) saturate(1.15)";
             drawCover(ctx, s.v, s.v.videoWidth, s.v.videoHeight, s.cx, 1.02 + 0.05 * p);
+            ctx.filter = "none";
           } else if (s.kind === "still" && s.bmp){
             drawCover(ctx, s.bmp, s.bmp.width, s.bmp.height, s.cx, 1.05 + 0.10 * p);   // slow zoom
           }
