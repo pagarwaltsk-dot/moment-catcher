@@ -8,45 +8,45 @@
 <style>
   :root{
     --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#eef1f6; --muted:#9aa3b2;
-    --accent:#ffb020; --good:#2ecc71; --rec:#ff3b3b;
+    --accent:#ffb020; --good:#2ecc71; --rec:#ff3b3b; --love:#ff4d7d;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;
+  button{font:inherit;cursor:pointer;border-radius:12px;padding:12px 16px;
     background:var(--card);color:var(--text);border:1px solid var(--line)}
   button.primary{background:var(--accent);color:#1a1200;border:0;font-weight:700}
   button.danger{color:#ff8080}
+  button.love{color:var(--love)}
   button:disabled{opacity:.5}
   input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);
     background:#11141a;color:var(--text)}
   label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
   .screen{display:none;min-height:100%}
   .screen.active{display:block}
-
-  /* Home */
-  #home .wrap{max-width:480px;margin:0 auto;padding:28px 20px 40px}
+  .wrap{max-width:480px;margin:0 auto;padding:28px 20px 40px}
   h1{margin:0 0 4px;font-size:28px}
   .tag{color:var(--muted);margin:0 0 20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
   .row{display:flex;gap:10px}
-  .row>*{flex:1}
-  .check{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px}
-  .check input{width:auto}
+  .row>*{flex:1;min-width:0}
+  .check{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--text);font-size:15px}
+  .check input{width:auto;flex:none}
   .note{font-size:13px;color:var(--muted);line-height:1.5}
   .big{width:100%;padding:16px;font-size:17px;margin-top:6px}
   #status{min-height:20px;font-size:14px;color:var(--accent);margin-top:10px}
+  #tasteStatus{font-size:14px;color:var(--muted);margin:4px 0 10px;line-height:1.4}
 
   /* Capture */
   #capture{position:fixed;inset:0;background:#000}
   #video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
   #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .topbar{position:absolute;top:0;left:0;right:0;padding:12px 14px calc(12px);
+  .topbar{position:absolute;top:0;left:0;right:0;padding:12px 14px;
     display:flex;align-items:center;gap:10px;background:linear-gradient(#000c,#0000);font-size:14px}
   .dot{width:12px;height:12px;border-radius:50%;background:var(--rec);animation:pulse 1.4s infinite;flex:none}
   @keyframes pulse{50%{opacity:.25}}
   .topbar .grow{flex:1}
-  #count{font-weight:700;font-size:16px}
+  #count{font-weight:700;font-size:15px;white-space:nowrap}
   .meter{position:absolute;left:14px;right:14px;top:48px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}
   #meterFill{height:100%;width:0;background:var(--accent);transition:width .15s}
   .bottombar{position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));
@@ -58,29 +58,48 @@
   #dim{position:absolute;inset:0;background:#000;display:none;align-items:flex-start;justify-content:flex-end;padding:16px}
   #dim.on{display:flex}
   #dim .mini{display:flex;align-items:center;gap:8px;color:#777;font-size:13px}
-  #captureMsg{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
+  #captureMsg{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000;padding:0 12px}
 
   /* Gallery */
   #gallery .head{position:sticky;top:0;background:var(--bg);padding:14px;border-bottom:1px solid var(--line);z-index:2}
   #gallery .head h2{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:10px}
   #gallery .head h2 button{padding:8px 12px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1;padding:10px 6px}
+  .tabs button.on{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:700}
   .tools{display:flex;gap:8px;flex-wrap:wrap}
-  .tools>*{flex:1;min-width:120px}
+  .tools>*{flex:1;min-width:130px}
   .tools button{padding:10px}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;padding:4px}
-  #grid figure{margin:0;position:relative;aspect-ratio:1;background:#222;overflow:hidden;border-radius:4px}
-  #grid img{width:100%;height:100%;object-fit:cover;display:block}
-  #grid .score{position:absolute;right:4px;bottom:4px;font-size:11px;background:#000a;padding:2px 5px;border-radius:6px}
-  #empty{padding:40px 20px;text-align:center;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;padding:4px}
+  .grid figure{margin:0;position:relative;aspect-ratio:1;background:#222;overflow:hidden;border-radius:4px;cursor:pointer}
+  .grid figure.tall{aspect-ratio:9/16}
+  .grid img{width:100%;height:100%;object-fit:cover;display:block}
+  .grid .score{position:absolute;right:4px;bottom:4px;font-size:11px;background:#000a;padding:2px 5px;border-radius:6px}
+  .grid .badge{position:absolute;left:4px;top:4px;font-size:14px}
+  .grid .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;text-shadow:0 1px 4px #000}
+  .empty{padding:40px 20px;text-align:center;color:var(--muted)}
 
   /* Viewer */
   #viewer{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:10}
   #viewer.on{display:flex}
-  #viewer .imgwrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  #viewer img{max-width:100%;max-height:100%}
-  #viewer .vbar{display:flex;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
-  #viewer .vbar button{flex:1;padding:12px 6px;font-size:14px}
+  #viewer .imgwrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+  #viewer img,#viewer video{max-width:100%;max-height:100%}
+  #viewer .vbar{display:flex;gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap}
+  #viewer .vbar button{flex:1;padding:12px 4px;font-size:14px;min-width:56px}
   #viewer .info{color:var(--muted);font-size:13px;text-align:center;padding:8px}
+
+  /* Teach */
+  #teach .imgbox{background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
+  #teach img{max-width:100%;max-height:100%}
+  #teach .choices{display:flex;gap:10px;margin-top:12px}
+  #teach .choices button{flex:1;padding:18px 8px;font-size:17px}
+
+  /* Reel maker */
+  #reelPreviewBox{display:none;margin-top:14px;text-align:center}
+  #reelPreviewBox canvas{width:180px;height:320px;border-radius:12px;background:#000}
+  #reelProgress{height:8px;border-radius:4px;background:#ffffff22;overflow:hidden;margin-top:10px}
+  #reelProgressFill{height:100%;width:0;background:var(--accent)}
+  #reelMsg{font-size:14px;color:var(--accent);margin-top:8px;min-height:20px}
 </style>
 </head>
 <body>
@@ -89,7 +108,7 @@
 <section id="home" class="screen active">
   <div class="wrap">
     <h1>📸 Moment Catcher</h1>
-    <p class="tag">Place the phone in the room. AI watches and clicks the candid moments for you.</p>
+    <p class="tag">Place the phone in the room. AI catches the candid photos and clips, and turns them into reels.</p>
 
     <div class="card">
       <label for="eventName">Event / album name</label>
@@ -99,9 +118,9 @@
         <div>
           <label for="sensitivity">How picky?</label>
           <select id="sensitivity">
-            <option value="relaxed">Relaxed (more photos)</option>
+            <option value="relaxed">Relaxed (more)</option>
             <option value="normal" selected>Normal</option>
-            <option value="picky">Picky (only the best)</option>
+            <option value="picky">Picky (only best)</option>
           </select>
         </div>
         <div>
@@ -113,19 +132,30 @@
         </div>
       </div>
 
-      <label class="check"><input type="checkbox" id="candidMode" checked> Prefer candid (natural moments over posing at the camera)</label>
-      <label class="check"><input type="checkbox" id="aiView"> Show AI view (face boxes and scores, for testing)</label>
+      <label class="check"><input type="checkbox" id="clipsOn" checked> Also record short clips for reels</label>
+      <label class="check"><input type="checkbox" id="petsOn" checked> Catch cute pet moments (dogs, cats, birds)</label>
+      <label class="check"><input type="checkbox" id="candidMode" checked> Prefer candid (natural moments over posing)</label>
+      <label class="check"><input type="checkbox" id="aiView"> Show AI view (for testing)</label>
 
       <button id="startBtn" class="primary big">Start catching moments</button>
       <div id="status"></div>
     </div>
 
-    <button id="openGallery" class="big">🖼️ Gallery (<span id="galleryCount">0</span>)</button>
+    <div class="card">
+      <div style="font-weight:700;font-size:17px">🧠 Your taste</div>
+      <div id="tasteStatus">Loading…</div>
+      <button id="openTeach" class="big">❤️ Teach it what you find sweet or cute</button>
+    </div>
+
+    <div class="row">
+      <button id="openGallery" class="big">🖼️ Gallery (<span id="galleryCount">0</span>)</button>
+      <button id="openReels" class="big">🎬 Make a reel</button>
+    </div>
 
     <p class="note" style="margin-top:20px">
-      🔒 Everything stays on this phone. Photos are analysed and saved on the device and never uploaded.<br>
+      🔒 Everything stays on this phone. Photos and clips are analysed and saved on the device and never uploaded.<br>
       🔴 A red recording dot stays on screen the whole time so people know the camera is on.<br>
-      🔋 Keep the phone on charge during long events.
+      🔋 Keep the phone on charge during long events. Clip recording uses more battery.
     </p>
   </div>
 </section>
@@ -138,14 +168,14 @@
   <div class="topbar">
     <div class="dot"></div>
     <div class="grow">Catching candid moments</div>
-    <div>Saved: <span id="count">0</span></div>
+    <div id="count">📷 0 · 🎬 0</div>
   </div>
   <div class="meter"><div id="meterFill"></div></div>
   <div id="captureMsg"></div>
   <div class="bottombar">
     <img id="lastThumb" alt="">
     <div class="grow"></div>
-    <button id="dimBtn">🌙 Dim screen</button>
+    <button id="dimBtn">🌙 Dim</button>
     <button id="stopBtn" class="primary">Stop</button>
   </div>
   <div id="dim"><div class="mini"><div class="dot"></div><span id="dimCount">0</span> saved · tap to wake</div></div>
@@ -155,26 +185,97 @@
 <section id="gallery" class="screen">
   <div class="head">
     <h2><button id="backHome">←</button> Gallery</h2>
+    <div class="tabs">
+      <button data-tab="photos" class="on">📷 Photos</button>
+      <button data-tab="clips">🎬 Clips</button>
+      <button data-tab="reels">✨ Reels</button>
+    </div>
     <div class="tools">
       <select id="eventFilter"></select>
       <select id="sortBy">
         <option value="time">Newest first</option>
         <option value="score">Best first</option>
+        <option value="loved">Loved first</option>
       </select>
       <button id="zipBtn">⬇️ Download all (ZIP)</button>
       <button id="deleteAllBtn" class="danger">🗑️ Delete shown</button>
     </div>
   </div>
-  <div id="grid"></div>
-  <div id="empty" style="display:none">No photos yet. Start catching moments!</div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" style="display:none"></div>
+</section>
+
+<!-- ============ TEACH ============ -->
+<section id="teach" class="screen">
+  <div class="wrap">
+    <h2 style="margin:0 0 6px;display:flex;gap:10px;align-items:center"><button id="teachBack" style="padding:8px 12px">←</button> Teach your taste</h2>
+    <p class="note">Is this photo sweet, cute or lovely? Your answers teach the camera what to catch more of.</p>
+    <div id="teachArea">
+      <div class="imgbox"><img id="teachImg" alt=""></div>
+      <div class="choices">
+        <button id="teachNo">👎 Not for me</button>
+        <button id="teachSkip" style="flex:.5">Skip</button>
+        <button id="teachYes" class="love">❤️ Love it</button>
+      </div>
+      <p class="note" id="teachCount" style="text-align:center"></p>
+    </div>
+    <div id="teachDone" class="empty" style="display:none">All photos reviewed. Catch more moments and come back!</div>
+  </div>
+</section>
+
+<!-- ============ REEL MAKER ============ -->
+<section id="reelmaker" class="screen">
+  <div class="wrap">
+    <h2 style="margin:0 0 6px;display:flex;gap:10px;align-items:center"><button id="reelBack" style="padding:8px 12px">←</button> Make a reel</h2>
+    <p class="note">The best clips and photos are picked, cut to the beat, cropped to vertical and joined into a reel.</p>
+    <div class="card">
+      <label for="reelAlbum">Album</label>
+      <select id="reelAlbum"></select>
+      <div class="row">
+        <div>
+          <label for="reelLen">Length</label>
+          <select id="reelLen">
+            <option value="15">15 seconds</option>
+            <option value="30" selected>30 seconds</option>
+          </select>
+        </div>
+        <div>
+          <label for="reelMusic">Music</label>
+          <select id="reelMusic">
+            <option value="happy">Happy pop</option>
+            <option value="dhol">Festive dhol</option>
+            <option value="sweet">Sweet &amp; soft</option>
+            <option value="chill">Chill lo-fi</option>
+            <option value="own">My own music file</option>
+            <option value="none">No music</option>
+          </select>
+        </div>
+      </div>
+      <div id="ownMusicBox" style="display:none">
+        <label for="ownMusic">Choose a song from your phone</label>
+        <input type="file" id="ownMusic" accept="audio/*">
+        <p class="note">Use only music you have the rights to. To use a trending song on Instagram, pick "No music" here and add the song in Instagram when posting.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="reelStills" checked> Mix in the best photos too</label>
+      <button id="makeReelBtn" class="primary big">✨ Make my reel</button>
+      <div id="reelPreviewBox">
+        <canvas id="reelCanvas" width="720" height="1280"></canvas>
+        <div id="reelProgress"><div id="reelProgressFill"></div></div>
+      </div>
+      <div id="reelMsg"></div>
+    </div>
+    <p class="note">The built-in music is made by the app itself, so it's free to use anywhere. Keep the screen on while the reel is being made.</p>
+  </div>
 </section>
 
 <!-- ============ VIEWER ============ -->
 <div id="viewer">
-  <div class="imgwrap"><img id="viewerImg" alt=""></div>
+  <div class="imgwrap" id="viewerMedia"></div>
   <div class="info" id="viewerInfo"></div>
   <div class="vbar">
     <button id="prevBtn">‹</button>
+    <button id="loveBtn" class="love">❤️</button>
+    <button id="nopeBtn">👎</button>
     <button id="shareBtn">Share</button>
     <button id="downloadBtn">Save</button>
     <button id="deleteBtn" class="danger">Delete</button>
@@ -184,79 +285,195 @@
 </div>
 
 <script type="module">
-import { FilesetResolver, FaceLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
+import { FilesetResolver, FaceLandmarker, ImageEmbedder, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs";
 
-const WASM_PATH  = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
-const MODEL_PATH = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const WASM_PATH = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
+const MODELS = {
+  face:  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+  embed: "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite",
+  pets:  "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
+};
 
-/* ---------- Settings per pickiness level ---------- */
+/* ---------- Settings ---------- */
 const LEVELS = {
   relaxed: { threshold: 0.30, cooldown: 3000 },
   normal:  { threshold: 0.40, cooldown: 5000 },
   picky:   { threshold: 0.52, cooldown: 8000 },
 };
-const ANALYSE_EVERY_MS = 200;   // about 5 checks per second
-const MOMENT_WINDOW_MS = 1200;  // after a moment starts, keep the best frame within this time
+const ANALYSE_EVERY_MS = 200;   // face check ~5 times a second
+const MOMENT_WINDOW_MS = 1200;  // keep the best frame within this time after a moment starts
 const DUPLICATE_LIMIT  = 9;     // lower = stricter duplicate check
+const SEG_MS           = 8000;  // clip recorders restart every 8 s
+const CLIP_AFTER_MS    = 2500;  // keep recording this long after the peak of a moment
+const CLIP_COOLDOWN_MS = 8000;
+const BG_SAMPLE_MS     = 20000; // an "ordinary" frame is remembered this often, to compare against
+const MAX_BG           = 150;
+const NF = 11;                  // number of features the taste model looks at
 
 const $ = id => document.getElementById(id);
-
-/* ---------- Small storage helpers ---------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 function saveSetting(k, v){ try{ localStorage.setItem("mc_"+k, v); }catch(e){} }
 function loadSetting(k, d){ try{ const v = localStorage.getItem("mc_"+k); return v === null ? d : v; }catch(e){ return d; } }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function safeName(s){ return String(s || "moment").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "_") || "moment"; }
 
+/* ---------- Database ---------- */
 let db;
 function openDB(){
   return new Promise((res, rej) => {
-    const r = indexedDB.open("momentcatcher", 1);
+    const r = indexedDB.open("momentcatcher", 2);
     r.onupgradeneeded = () => {
-      const s = r.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
-      s.createIndex("time", "time");
+      const d = r.result;
+      if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos", { keyPath: "id", autoIncrement: true }).createIndex("time", "time");
+      if (!d.objectStoreNames.contains("clips"))  d.createObjectStore("clips",  { keyPath: "id", autoIncrement: true });
+      if (!d.objectStoreNames.contains("reels"))  d.createObjectStore("reels",  { keyPath: "id", autoIncrement: true });
+      if (!d.objectStoreNames.contains("examples")) d.createObjectStore("examples", { keyPath: "key" });
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
 }
-function tx(mode){ return db.transaction("photos", mode).objectStore("photos"); }
-function dbAdd(rec){ return new Promise((res, rej) => { const r = tx("readwrite").add(rec); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-function dbAll(){ return new Promise((res, rej) => { const r = tx("readonly").getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-function dbDelete(id){ return new Promise((res, rej) => { const r = tx("readwrite").delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
-function dbCount(){ return new Promise((res, rej) => { const r = tx("readonly").count(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function req(store, mode, fn){
+  return new Promise((res, rej) => { const r = fn(db.transaction(store, mode).objectStore(store)); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+const dbAdd    = (s, v) => req(s, "readwrite", o => o.add(v));
+const dbPut    = (s, v) => req(s, "readwrite", o => o.put(v));
+const dbGet    = (s, k) => req(s, "readonly",  o => o.get(k));
+const dbAll    = s      => req(s, "readonly",  o => o.getAll());
+const dbDelete = (s, k) => req(s, "readwrite", o => o.delete(k));
+const dbCount  = s      => req(s, "readonly",  o => o.count());
 
-/* ---------- Screens ---------- */
-function show(id){
-  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
+
+/* =====================================================================
+   TASTE LEARNING
+   Learns from ❤️ / 👎, shares, saves and deletes. Two parts:
+   1. a small model over moment features (smiles, closeness, head tilt, pets…)
+   2. "looks like" matching: an image fingerprint of each frame is compared
+      with photos you loved and with ordinary moments from the same events.
+   ===================================================================== */
+const taste = {
+  ex: [], w: new Array(NF).fill(0), b: 0, ready: false, pos: [], neg: [], likes: 0, dislikes: 0,
+
+  async load(){ try { this.ex = await dbAll("examples"); } catch(e){ this.ex = []; } this.train(); },
+
+  async add(ex){
+    const i = this.ex.findIndex(e => e.key === ex.key);
+    if (i >= 0) this.ex[i] = ex; else this.ex.push(ex);
+    try { await dbPut("examples", ex); } catch(e){}
+    this.train();
+  },
+
+  async remove(key){
+    this.ex = this.ex.filter(e => e.key !== key);
+    try { await dbDelete("examples", key); } catch(e){}
+    this.train();
+  },
+
+  async addBackground(f, emb){
+    await this.add({ key: "bg" + Date.now(), f, emb, label: 0, w: 0.3 });
+    const bg = this.ex.filter(e => e.key.startsWith("bg")).sort((a, b) => a.key < b.key ? -1 : 1);
+    for (let i = 0; i < bg.length - MAX_BG; i++) await this.remove(bg[i].key);
+  },
+
+  train(){
+    const L = this.ex.filter(e => Array.isArray(e.f) && e.f.length === NF);
+    const P = L.filter(e => e.label === 1), N = L.filter(e => e.label === 0);
+    this.likes = P.filter(e => e.key.startsWith("p") && e.w >= 1).length;
+    this.dislikes = N.filter(e => e.key.startsWith("p")).length;
+    this.pos = P.filter(e => e.emb).slice(-300).map(e => e.emb);
+    this.neg = N.filter(e => e.emb).slice(-300).map(e => e.emb);
+    this.ready = P.length >= 4 && N.length >= 4;
+    if (!this.ready) return;
+    const sumP = P.reduce((s, e) => s + e.w, 0), sumN = N.reduce((s, e) => s + e.w, 0);
+    let w = new Array(NF).fill(0), b = 0;
+    for (let it = 0; it < 300; it++){
+      const gw = new Array(NF).fill(0); let gb = 0;
+      for (const e of L){
+        const y = e.label, c = e.w / (y ? sumP : sumN);
+        let z = b; for (let k = 0; k < NF; k++) z += w[k] * e.f[k];
+        const d = (1 / (1 + Math.exp(-z)) - y) * c;
+        for (let k = 0; k < NF; k++) gw[k] += d * e.f[k];
+        gb += d;
+      }
+      for (let k = 0; k < NF; k++) w[k] -= 1.5 * (gw[k] + 0.02 * w[k]);
+      b -= 1.5 * gb;
+    }
+    this.w = w; this.b = b;
+  },
+
+  predict(f, emb){
+    if (!this.ready || !f) return 0.5;
+    let z = this.b; for (let k = 0; k < NF; k++) z += this.w[k] * f[k];
+    const lr = 1 / (1 + Math.exp(-z));
+    if (emb && this.pos.length >= 3 && this.neg.length >= 3){
+      const e = clamp(0.5 + (top3(emb, this.pos) - top3(emb, this.neg)) * 4);
+      return 0.5 * lr + 0.5 * e;
+    }
+    return lr;
+  },
+};
+function dotv(a, b){ let s = 0; const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) s += a[i] * b[i]; return s; }
+function top3(v, list){
+  const t = [-1, -1, -1];
+  for (const u of list){ const s = dotv(v, u); if (s > t[2]){ t[2] = s; t.sort((a, b) => b - a); } }
+  const got = t.filter(x => x > -1);
+  return got.length ? got.reduce((a, b) => a + b, 0) / got.length : 0;
+}
+
+function renderTasteStatus(){
+  const t = taste;
+  let msg;
+  if (t.ready) msg = `Learning is ON. It has learned from ${t.likes} loved and ${t.dislikes} not-for-me photos, and keeps improving as you rate more.`;
+  else if (t.likes < 4) msg = `Love ${4 - t.likes} more photo${4 - t.likes === 1 ? "" : "s"} to switch on taste learning. Until then it uses its built-in sense of sweet moments (laughs, hugs, head tilts, kisses, pets).`;
+  else msg = "Almost ready. Run the camera for a minute so it can compare your loved photos with ordinary moments.";
+  $("tasteStatus").textContent = msg;
 }
 
 /* ---------- Home ---------- */
 const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-$("eventName").value   = loadSetting("event", "Event " + today);
-$("sensitivity").value = loadSetting("sens", "normal");
-$("facing").value      = loadSetting("facing", "environment");
+$("eventName").value    = loadSetting("event", "Event " + today);
+$("sensitivity").value  = loadSetting("sens", "normal");
+$("facing").value       = loadSetting("facing", "environment");
 $("candidMode").checked = loadSetting("candid", "1") === "1";
 $("aiView").checked     = loadSetting("aiview", "0") === "1";
+$("clipsOn").checked    = loadSetting("clips", "1") === "1";
+$("petsOn").checked     = loadSetting("pets", "1") === "1";
 
-async function refreshCount(){ $("galleryCount").textContent = await dbCount(); }
-
-/* ---------- AI model ---------- */
-let landmarker = null;
-async function loadModel(){
-  if (landmarker) return landmarker;
-  $("status").textContent = "Loading AI… (the first time takes a little while)";
-  const files = await FilesetResolver.forVisionTasks(WASM_PATH);
-  const opts = (delegate) => ({
-    baseOptions: { modelAssetPath: MODEL_PATH, delegate },
-    runningMode: "VIDEO",
-    numFaces: 6,
-    outputFaceBlendshapes: true,
-  });
-  try { landmarker = await FaceLandmarker.createFromOptions(files, opts("GPU")); }
-  catch (e) { landmarker = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
-  $("status").textContent = "";
-  return landmarker;
+async function refreshCount(){
+  try { $("galleryCount").textContent = (await dbCount("photos")) + (await dbCount("clips")) + (await dbCount("reels")); } catch(e){}
+  renderTasteStatus();
 }
 
-/* ---------- Capture state ---------- */
+/* ---------- AI models ---------- */
+let files = null, faceAI = null, embedAI = null, petAI = null;
+async function makeTask(Cls, opts){
+  try { return await Cls.createFromOptions(files, { ...opts, baseOptions: { ...opts.baseOptions, delegate: "GPU" } }); }
+  catch (e) { return await Cls.createFromOptions(files, { ...opts, baseOptions: { ...opts.baseOptions, delegate: "CPU" } }); }
+}
+async function loadModels(wantPets){
+  $("status").textContent = "Loading AI… (the first time takes a little while)";
+  if (!files) files = await FilesetResolver.forVisionTasks(WASM_PATH);
+  const jobs = [];
+  if (!faceAI) jobs.push(makeTask(FaceLandmarker, {
+    baseOptions: { modelAssetPath: MODELS.face }, runningMode: "VIDEO", numFaces: 6, outputFaceBlendshapes: true,
+  }).then(t => faceAI = t));
+  if (!embedAI) jobs.push(makeTask(ImageEmbedder, {
+    baseOptions: { modelAssetPath: MODELS.embed }, runningMode: "VIDEO", l2Normalize: true, quantize: false,
+  }).then(t => embedAI = t).catch(e => console.warn("embedder unavailable", e)));
+  if (wantPets && !petAI) jobs.push(makeTask(ObjectDetector, {
+    baseOptions: { modelAssetPath: MODELS.pets }, runningMode: "VIDEO", scoreThreshold: 0.45, maxResults: 3,
+    categoryAllowlist: ["dog", "cat", "bird", "teddy bear"],
+  }).then(t => petAI = t).catch(e => console.warn("pet detector unavailable", e)));
+  await Promise.all(jobs);
+  if (!faceAI) throw new Error("face AI did not load");
+  $("status").textContent = "";
+}
+
+/* =====================================================================
+   CAPTURE
+   ===================================================================== */
 const video = $("video");
 const overlay = $("overlay");
 const octx = overlay.getContext("2d");
@@ -268,12 +485,19 @@ const bestCanvas = document.createElement("canvas");
 const bctx = bestCanvas.getContext("2d");
 
 let stream = null, running = false, timer = null, wakeLock = null;
-let level, candidMode, aiView, eventName;
-let baseline = 0;              // slow average of expression, used to spot sudden laughs
-let sharpHistory = [];         // recent sharpness values, to judge blur relative to this camera
-let momentEnd = 0, bestScore = -1, cooldownUntil = 0;
+let level, candidMode, aiView, eventName, clipsOn, petsOn;
+let baseline = 0, sharpHistory = [];
+let momentEnd = 0, bestScore = -1, bestInfo = null, cooldownUntil = 0, tasteOnlyUntil = 0;
 let recentThumbs = [];
-let sessionSaved = 0;
+let savedPhotos = 0, savedClips = 0;
+let tick = 0, lastEmb = null, lastPets = [], lastPetsAt = 0, lastF = null, lastBgAt = 0;
+let recMime = "", slots = [], clipCooldownUntil = 0;
+
+function pickMime(list){
+  if (!window.MediaRecorder) return null;
+  for (const m of list) if (MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
 
 async function start(){
   eventName = $("eventName").value.trim() || ("Event " + today);
@@ -282,13 +506,17 @@ async function start(){
   saveSetting("facing", $("facing").value);
   saveSetting("candid", $("candidMode").checked ? "1" : "0");
   saveSetting("aiview", $("aiView").checked ? "1" : "0");
+  saveSetting("clips", $("clipsOn").checked ? "1" : "0");
+  saveSetting("pets", $("petsOn").checked ? "1" : "0");
   level = LEVELS[$("sensitivity").value];
   candidMode = $("candidMode").checked;
   aiView = $("aiView").checked;
+  clipsOn = $("clipsOn").checked;
+  petsOn = $("petsOn").checked;
 
   $("startBtn").disabled = true;
   try {
-    await loadModel();
+    await loadModels(petsOn);
     $("status").textContent = "Starting camera…";
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
@@ -304,9 +532,10 @@ async function start(){
   $("status").textContent = "";
   $("startBtn").disabled = false;
 
-  baseline = 0; sharpHistory = []; momentEnd = 0; bestScore = -1; cooldownUntil = 0;
-  recentThumbs = []; sessionSaved = 0;
-  $("count").textContent = "0"; $("dimCount").textContent = "0";
+  baseline = 0; sharpHistory = []; momentEnd = 0; bestScore = -1; bestInfo = null; cooldownUntil = 0; tasteOnlyUntil = 0;
+  recentThumbs = []; savedPhotos = 0; savedClips = 0; tick = 0; lastEmb = null; lastPets = []; lastF = null;
+  lastBgAt = performance.now() - BG_SAMPLE_MS + 5000; clipCooldownUntil = 0;
+  updateCount();
   $("lastThumb").style.display = "none";
   $("captureMsg").textContent = "Point the phone at where people will be.";
   setTimeout(() => { $("captureMsg").textContent = ""; }, 4000);
@@ -315,14 +544,29 @@ async function start(){
   running = true;
   requestWakeLock();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+
+  slots = [];
+  if (clipsOn){
+    recMime = pickMime(["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp8", "video/webm"]);
+    if (recMime === null){ clipsOn = false; }
+    else {
+      slots = [{ name: "A" }, { name: "B" }];
+      startSeg(slots[0]);
+      setTimeout(() => { if (running) startSeg(slots[1]); }, SEG_MS / 2);
+    }
+  }
   loop();
 }
 
 function stop(){
   running = false;
   clearTimeout(timer);
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
+  for (const s of slots){ try { if (s.rec && s.rec.state !== "inactive") s.rec.stop(); } catch(e){} }
+  setTimeout(() => {           // let the last clip finish saving before the camera turns off
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    refreshCount();
+  }, 600);
   if (wakeLock) { wakeLock.release().catch(()=>{}); wakeLock = null; }
   $("dim").classList.remove("on");
   show("home");
@@ -333,8 +577,72 @@ async function requestWakeLock(){
   try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch(e){}
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && running) requestWakeLock();
+  if (document.visibilityState === "visible" && (running || reelBusy)) requestWakeLock();
 });
+
+function updateCount(){
+  $("count").textContent = `📷 ${savedPhotos} · 🎬 ${savedClips}`;
+  $("dimCount").textContent = savedPhotos + savedClips;
+}
+
+/* ---------- Clip recording: two recorders take turns, so a clip always has a few seconds before the moment ---------- */
+function startSeg(slot){
+  if (!running || !stream) return;
+  let rec;
+  try { rec = new MediaRecorder(stream, recMime ? { mimeType: recMime, videoBitsPerSecond: 3000000 } : { videoBitsPerSecond: 3000000 }); }
+  catch (e) { console.warn("recorder failed", e); clipsOn = false; return; }
+  slot.rec = rec; slot.chunks = []; slot.keep = null;
+  rec.ondataavailable = e => { if (e.data && e.data.size) slot.chunks.push(e.data); };
+  rec.onstop = () => {
+    const keep = slot.keep, chunks = slot.chunks, started = slot.start;
+    slot.keep = null;
+    if (keep) saveClip(keep, chunks, (performance.now() - started) / 1000);
+    if (running) startSeg(slot);
+  };
+  rec.start(1000);
+  slot.start = performance.now();
+}
+
+function clipTick(now, score, info){
+  for (const s of slots){
+    if (!s.rec || s.rec.state !== "recording") continue;
+    if (s.keep){
+      if (now < s.keep.momentAt + MOMENT_WINDOW_MS && score > s.keep.score){
+        s.keep.score = score; s.keep.offset = (now - s.start) / 1000; s.keep.cx = info.cx; s.keep.f = info.f; s.keep.emb = lastEmb;
+        s.keep.stopAt = now + CLIP_AFTER_MS;
+      }
+      if (now >= s.keep.stopAt) s.rec.stop();
+    } else if (now - s.start >= SEG_MS){
+      s.rec.stop();
+    }
+  }
+  if (score >= level.threshold && now >= clipCooldownUntil){
+    // choose the recorder that already has at least 1.5 s of "before"
+    const free = slots.filter(s => s.rec && s.rec.state === "recording" && !s.keep && now - s.start >= 1500)
+                      .sort((a, b) => (now - a.start) - (now - b.start));
+    const s = free[0];
+    if (s){
+      const thumb = document.createElement("canvas");
+      const tw = 320, th = Math.round(320 * video.videoHeight / video.videoWidth) || 180;
+      thumb.width = tw; thumb.height = th;
+      thumb.getContext("2d").drawImage(video, 0, 0, tw, th);
+      s.keep = { momentAt: now, offset: (now - s.start) / 1000, stopAt: now + CLIP_AFTER_MS,
+                 score, cx: info.cx, f: info.f, emb: lastEmb, thumbCanvas: thumb };
+      clipCooldownUntil = now + CLIP_COOLDOWN_MS;
+    }
+  }
+}
+
+async function saveClip(keep, chunks, duration){
+  if (!chunks.length) return;
+  const blob = new Blob(chunks, { type: (recMime || chunks[0].type || "video/webm").split(";")[0] });
+  const thumb = await new Promise(r => keep.thumbCanvas.toBlob(r, "image/jpeg", 0.8));
+  try {
+    await dbAdd("clips", { time: Date.now(), event: eventName, score: Math.round(keep.score * 100),
+      offset: keep.offset, duration, cx: keep.cx, blob, thumb, f: keep.f, emb: keep.emb });
+    savedClips++; updateCount();
+  } catch (e) { console.warn("clip save failed", e); }
+}
 
 /* ---------- Main loop ---------- */
 function loop(){
@@ -344,8 +652,6 @@ function loop(){
   const spent = performance.now() - t0;
   timer = setTimeout(loop, Math.max(20, ANALYSE_EVERY_MS - spent));
 }
-
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 function blend(face){
   const m = {};
@@ -357,7 +663,7 @@ function sharpnessOf(box){
   const vw = video.videoWidth, vh = video.videoHeight;
   const pad = 0.1;
   const x = clamp(box.x - box.w * pad) * vw, y = clamp(box.y - box.h * pad) * vh;
-  const w = clamp(box.w * (1 + 2 * pad), 0.01, 1) * vw, h = clamp(box.h * (1 + 2 * pad), 0.01, 1) * vh;
+  const w = Math.max(4, clamp(box.w * (1 + 2 * pad), 0.01, 1) * vw), h = Math.max(4, clamp(box.h * (1 + 2 * pad), 0.01, 1) * vh);
   fctx.drawImage(video, x, y, w, h, 0, 0, 96, 96);
   const d = fctx.getImageData(0, 0, 96, 96).data;
   const g = new Float32Array(96 * 96);
@@ -371,94 +677,158 @@ function sharpnessOf(box){
   const mean = sum / n;
   return sum2 / n - mean * mean;
 }
-
-function median(arr){
-  const s = [...arr].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-}
+function median(arr){ const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; }
 
 function analyse(now){
-  const res = landmarker.detectForVideo(video, now);
+  tick++;
+  const vw = video.videoWidth, vh = video.videoHeight;
+
+  // Every ~0.6 s: image fingerprint for taste matching
+  if (embedAI && tick % 3 === 0){
+    try {
+      const r = embedAI.embedForVideo(video, now);
+      const e = r && r.embeddings && r.embeddings[0] && r.embeddings[0].floatEmbedding;
+      if (e) lastEmb = Float32Array.from(e);
+    } catch (e) {}
+  }
+  // Every ~1 s: look for pets
+  if (petAI && petsOn && tick % 5 === 1){
+    try {
+      const r = petAI.detectForVideo(video, now + 0.1);
+      lastPets = (r.detections || []).map(d => ({
+        name: d.categories[0].categoryName, score: d.categories[0].score,
+        box: { x: d.boundingBox.originX / vw, y: d.boundingBox.originY / vh, w: d.boundingBox.width / vw, h: d.boundingBox.height / vh }
+      }));
+      lastPetsAt = now;
+    } catch (e) {}
+  }
+  const pets = now - lastPetsAt < 1500 ? lastPets : [];
+
+  const res = faceAI.detectForVideo(video, now + 0.2);
   const faces = [];
   const n = res.faceLandmarks ? res.faceLandmarks.length : 0;
-
   for (let i = 0; i < n; i++){
     const lm = res.faceLandmarks[i];
     let minX = 1, minY = 1, maxX = 0, maxY = 0;
     for (const p of lm){ if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
     const box = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-    if (box.w < 0.04) continue;                       // too far away to matter
+    if (box.w < 0.04) continue;
 
     const b = blend(res.faceBlendshapes && res.faceBlendshapes[i]);
     const smile = ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2;
     const jaw   = b.jawOpen || 0;
     const brows = b.browInnerUp || 0;
     const blink = Math.max(b.eyeBlinkLeft || 0, b.eyeBlinkRight || 0);
-    // laughing = smile + open mouth; surprise = raised brows + open mouth
+    const pucker = b.mouthPucker || 0;
     const expr = clamp(smile * 0.85 + smile * jaw * 0.8 + brows * jaw * 0.5);
+    // A big laugh often squeezes the eyes shut. That is sweet, not a mistake.
+    const laughing = smile > 0.55 && jaw > 0.12;
+    const eyesClosed = blink > 0.5 && !laughing;
 
-    // Is the person staring straight at the camera? (nose centred between the eyes)
     const nose = lm[1], le = lm[33], re = lm[263];
     const eyeDist = Math.abs(re.x - le.x) || 0.0001;
     const turn = Math.abs(nose.x - (le.x + re.x) / 2) / eyeDist;
-    const facingCamera = turn < 0.1;
+    // Head tilt: angle of the line between the eyes
+    const tiltDeg = Math.abs(Math.atan2((re.y - le.y) * vh, (re.x - le.x) * vw) * 180 / Math.PI);
+    const tilt = clamp((Math.min(tiltDeg, 180 - tiltDeg) - 8) / 17);
 
-    faces.push({ box, expr, eyesClosed: blink > 0.5, facingCamera, size: box.w });
+    faces.push({ box, expr, smile, eyesClosed, laughEyes: laughing && blink > 0.5 ? 1 : 0,
+                 facingCamera: turn < 0.1, size: box.w, tilt, pucker: clamp((pucker - 0.3) / 0.5),
+                 cx: box.x + box.w / 2 });
   }
 
-  let score = 0, reason = "";
-  if (faces.length){
-    faces.sort((a, b) => b.size - a.size);
-    const main = faces[0];
-    const big = faces.filter(f => f.size >= main.size * 0.5); // faces that clearly matter in the shot
+  // ---- Score the moment ----
+  let score = 0, reason = "", f = null, cx = 0.5, subjectBox = null;
+  faces.sort((a, b) => b.size - a.size);
+  const main = faces[0];
+  const big = main ? faces.filter(x => x.size >= main.size * 0.5) : [];
+  const petBig = pets.filter(p => p.box.w * p.box.h > 0.02).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)[0];
+  const petPresence = petBig ? clamp(Math.sqrt(petBig.box.w * petBig.box.h) * 2.2) * petBig.score : 0;
 
-    const maxExpr = Math.max(...big.map(f => f.expr));
-    const meanExpr = big.reduce((s, f) => s + f.expr, 0) / big.length;
-    const frameExpr = 0.6 * maxExpr + 0.4 * meanExpr;
-
-    // Sudden change in expression = a real moment (a laugh breaking out)
-    const spark = clamp((frameExpr - baseline) * 2.5);
-    baseline = baseline * 0.95 + frameExpr * 0.05;
-
-    const happyCount = big.filter(f => f.expr > 0.35).length;
-    const groupBonus = Math.min(happyCount, 4) / 4 * 0.15;
-
-    let candidBonus = 0;
-    if (candidMode){
-      const lookingAway = big.filter(f => !f.facingCamera).length / big.length;
-      candidBonus = lookingAway * 0.1;
-      // Everyone holding a steady smile at the camera = posing; slightly lower
-      if (lookingAway === 0 && spark < 0.05 && frameExpr > 0.3) candidBonus = -0.08;
+  let frameExpr = 0, spark = 0, happyCount = 0, closeness = 0, tiltSweet = 0, pucker = 0, lookingAway = 0, laughEyes = 0;
+  if (big.length){
+    const maxExpr = Math.max(...big.map(x => x.expr));
+    const meanExpr = big.reduce((s, x) => s + x.expr, 0) / big.length;
+    frameExpr = 0.6 * maxExpr + 0.4 * meanExpr;
+    happyCount = big.filter(x => x.expr > 0.35).length;
+    lookingAway = big.filter(x => !x.facingCamera).length / big.length;
+    tiltSweet = Math.max(...big.map(x => x.tilt * clamp(x.smile * 1.5)));
+    pucker = Math.max(...big.map(x => x.pucker));
+    laughEyes = Math.max(...big.map(x => x.laughEyes));
+    // Closeness: two faces cheek to cheek (hugs, selfies, a child on a lap)
+    for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length; j++){
+      const a = big[i], c = big[j];
+      const dist = Math.hypot((a.box.x + a.box.w/2) - (c.box.x + c.box.w/2), ((a.box.y + a.box.h/2) - (c.box.y + c.box.h/2)) * vh / vw);
+      const avgW = (a.box.w + c.box.w) / 2;
+      closeness = Math.max(closeness, clamp((2.6 - dist / avgW) / 1.1));
     }
+    cx = big.reduce((s, x) => s + x.cx * x.size, 0) / big.reduce((s, x) => s + x.size, 0);
+    subjectBox = main.box;
+  } else if (petBig){
+    cx = petBig.box.x + petBig.box.w / 2;
+    subjectBox = petBig.box;
+  }
+  spark = clamp((frameExpr - baseline) * 2.5);
+  baseline = baseline * 0.95 + frameExpr * 0.05;
 
-    // Blur check, compared with what is normal for this camera and light
-    const sharp = sharpnessOf(main.box);
+  let sharpFactor = 1;
+  if (subjectBox){
+    const sharp = sharpnessOf(subjectBox);
     sharpHistory.push(sharp); if (sharpHistory.length > 60) sharpHistory.shift();
-    const sharpFactor = sharpHistory.length < 10 ? 1 : clamp(sharp / (median(sharpHistory) * 0.8 || 1), 0.35, 1);
-
-    const eyePenalty = big.some(f => f.eyesClosed) ? 0.25 : 1;
-
-    score = (0.5 * frameExpr + 0.3 * spark + groupBonus + candidBonus) * sharpFactor * eyePenalty;
-    score = clamp(score);
-    reason = `expr ${frameExpr.toFixed(2)} spark ${spark.toFixed(2)} sharp ${sharpFactor.toFixed(2)}${eyePenalty < 1 ? " eyes-closed" : ""}`;
-  } else {
-    baseline *= 0.95;
+    sharpFactor = sharpHistory.length < 10 ? 1 : clamp(sharp / (median(sharpHistory) * 0.8 || 1), 0.35, 1);
   }
 
-  // Live meter
+  f = [frameExpr, spark, Math.min(happyCount, 4) / 4, closeness, tiltSweet, pucker, lookingAway, laughEyes,
+       petPresence, Math.min(big.length, 5) / 5, sharpFactor];
+  lastF = f;
+
+  if (big.length || petBig){
+    let base = 0;
+    if (big.length){
+      let candidBonus = 0;
+      if (candidMode){
+        candidBonus = lookingAway * 0.1;
+        if (lookingAway === 0 && spark < 0.05 && frameExpr > 0.3) candidBonus = -0.08;
+      }
+      const sweet = 0.15 * closeness * (0.5 + 0.5 * frameExpr) + 0.12 * tiltSweet + 0.15 * pucker + 0.05 * laughEyes;
+      const eyePenalty = big.some(x => x.eyesClosed) ? 0.25 : 1;
+      base = (0.5 * frameExpr + 0.3 * spark + Math.min(happyCount, 4) / 4 * 0.15 + candidBonus + sweet + 0.15 * petPresence) * eyePenalty;
+    } else {
+      base = 0.55 * petPresence;   // pet on its own
+    }
+    base = clamp(base * sharpFactor);
+    const t = taste.predict(f, lastEmb);
+    score = clamp(base * (0.7 + 0.6 * t));
+    // A frame that strongly matches your taste can be caught even without a big laugh
+    if (taste.ready && t > 0.8 && sharpFactor > 0.7 && now >= tasteOnlyUntil && score < level.threshold){
+      score = level.threshold + 0.01;
+      tasteOnlyUntil = now + 30000;
+    }
+    reason = `expr ${frameExpr.toFixed(2)} spark ${spark.toFixed(2)} close ${closeness.toFixed(2)} tilt ${tiltSweet.toFixed(2)} pet ${petPresence.toFixed(2)} taste ${t.toFixed(2)}`;
+  }
+
+  // Remember an ordinary moment now and then, so it learns what is special
+  if (lastEmb && now - lastBgAt > BG_SAMPLE_MS && score < level.threshold * 0.6){
+    lastBgAt = now;
+    taste.addBackground(f, lastEmb);
+  }
+
   const pct = clamp(score / level.threshold) * 100;
   $("meterFill").style.width = pct + "%";
   $("meterFill").style.background = score >= level.threshold ? "var(--good)" : "var(--accent)";
 
-  if (aiView) drawOverlay(faces, score, reason); else octx.clearRect(0, 0, overlay.width, overlay.height);
+  if (aiView) drawOverlay(faces, pets, score, reason); else octx.clearRect(0, 0, overlay.width, overlay.height);
 
-  // Moment logic
+  const info = { cx, f };
+  if (clipsOn && slots.length) clipTick(now, score, info);
+
+  // Photo moment
   if (momentEnd){
-    if (score > bestScore){ bestScore = score; grabFrame(); }
+    if (score > bestScore){ bestScore = score; bestInfo = { ...info, emb: lastEmb }; grabFrame(); }
     if (now >= momentEnd){ momentEnd = 0; finishMoment(); }
   } else if (score >= level.threshold && now >= cooldownUntil){
     momentEnd = now + MOMENT_WINDOW_MS;
-    bestScore = score;
+    bestScore = score; bestInfo = { ...info, emb: lastEmb };
     grabFrame();
   }
 }
@@ -481,31 +851,27 @@ function diff(a, b){ let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs
 async function finishMoment(){
   const now = performance.now();
   const t = thumbOf(bestCanvas);
-  if (recentThumbs.some(r => diff(r, t) < DUPLICATE_LIMIT)){
-    cooldownUntil = now + 1500;                 // too similar to a recent photo, skip it
-    return;
-  }
+  if (recentThumbs.some(r => diff(r, t) < DUPLICATE_LIMIT)){ cooldownUntil = now + 1500; return; }
   recentThumbs.push(t); if (recentThumbs.length > 6) recentThumbs.shift();
   cooldownUntil = now + level.cooldown;
 
-  const score = bestScore;
+  const score = bestScore, info = bestInfo || {};
   const blob = await new Promise(r => bestCanvas.toBlob(r, "image/jpeg", 0.92));
   if (!blob) return;
-  await dbAdd({ time: Date.now(), event: eventName, score: Math.round(score * 100), blob });
+  await dbAdd("photos", { time: Date.now(), event: eventName, score: Math.round(score * 100), blob,
+                          f: info.f, emb: info.emb, cx: info.cx, liked: 0 });
 
-  sessionSaved++;
-  $("count").textContent = sessionSaved;
-  $("dimCount").textContent = sessionSaved;
+  savedPhotos++; updateCount();
   const th = $("lastThumb");
   if (th.dataset.url) URL.revokeObjectURL(th.dataset.url);
   th.dataset.url = URL.createObjectURL(blob);
   th.src = th.dataset.url; th.style.display = "block";
   if (!$("dim").classList.contains("on")){
-    const f = $("flash"); f.classList.add("on"); requestAnimationFrame(() => setTimeout(() => f.classList.remove("on"), 30));
+    const fl = $("flash"); fl.classList.add("on"); requestAnimationFrame(() => setTimeout(() => fl.classList.remove("on"), 30));
   }
 }
 
-function drawOverlay(faces, score, reason){
+function drawOverlay(faces, pets, score, reason){
   const cw = overlay.clientWidth, ch = overlay.clientHeight;
   if (overlay.width !== cw || overlay.height !== ch){ overlay.width = cw; overlay.height = ch; }
   octx.clearRect(0, 0, cw, ch);
@@ -513,76 +879,131 @@ function drawOverlay(faces, score, reason){
   const s = Math.min(cw / vw, ch / vh);
   const ox = (cw - vw * s) / 2, oy = (ch - vh * s) / 2;
   octx.lineWidth = 2; octx.font = "13px system-ui";
-  for (const f of faces){
-    const x = ox + f.box.x * vw * s, y = oy + f.box.y * vh * s, w = f.box.w * vw * s, h = f.box.h * vh * s;
-    octx.strokeStyle = f.eyesClosed ? "#ff5555" : (f.expr > 0.35 ? "#2ecc71" : "#ffb020");
-    octx.strokeRect(x, y, w, h);
-    octx.fillStyle = "#000a"; octx.fillRect(x, y - 18, 110, 18);
-    octx.fillStyle = "#fff";
-    octx.fillText(`${Math.round(f.expr * 100)}% ${f.facingCamera ? "looking" : "candid"}`, x + 4, y - 5);
-  }
-  octx.fillStyle = "#000a"; octx.fillRect(10, ch - 120, Math.min(cw - 20, 360), 22);
+  const boxAt = (b, color, label) => {
+    const x = ox + b.x * vw * s, y = oy + b.y * vh * s, w = b.w * vw * s, h = b.h * vh * s;
+    octx.strokeStyle = color; octx.strokeRect(x, y, w, h);
+    octx.fillStyle = "#000a"; octx.fillRect(x, y - 18, 120, 18);
+    octx.fillStyle = "#fff"; octx.fillText(label, x + 4, y - 5);
+  };
+  for (const fc of faces) boxAt(fc.box, fc.eyesClosed ? "#ff5555" : (fc.expr > 0.35 ? "#2ecc71" : "#ffb020"),
+    `${Math.round(fc.expr * 100)}% ${fc.facingCamera ? "looking" : "candid"}`);
+  for (const p of pets) boxAt(p.box, "#ff4d7d", `${p.name} ${Math.round(p.score * 100)}%`);
+  octx.fillStyle = "#000a"; octx.fillRect(10, ch - 140, Math.min(cw - 20, 380), 40);
   octx.fillStyle = "#fff";
-  octx.fillText(`score ${Math.round(score * 100)} / need ${Math.round(level.threshold * 100)}  ${reason}`, 16, ch - 104);
+  octx.fillText(`score ${Math.round(score * 100)} / need ${Math.round(level.threshold * 100)}`, 16, ch - 124);
+  octx.fillText(reason, 16, ch - 108);
 }
 
-/* ---------- Capture buttons ---------- */
 $("startBtn").onclick = start;
 $("stopBtn").onclick = stop;
 $("dimBtn").onclick = () => $("dim").classList.add("on");
 $("dim").onclick = () => $("dim").classList.remove("on");
 
-/* ---------- Gallery ---------- */
-let photos = [], shown = [], urls = [], viewIndex = -1;
+/* =====================================================================
+   GALLERY
+   ===================================================================== */
+let tab = "photos", items = [], shown = [], urls = [], viewIndex = -1, viewerUrl = null;
 
-async function openGallery(){
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  loadTab();
+});
+
+async function openGallery(which){
+  if (which){ tab = which; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === which)); }
   show("gallery");
-  photos = await dbAll();
-  const events = [...new Set(photos.map(p => p.event))];
-  const sel = $("eventFilter");
-  const keep = sel.value;
-  sel.innerHTML = `<option value="">All albums (${photos.length})</option>` +
-    events.map(e => `<option>${escapeHtml(e)}</option>`).join("");
-  if (events.includes(keep)) sel.value = keep;
-  renderGrid();
+  await loadTab();
 }
 
-function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+async function albumNames(){
+  const p = await dbAll("photos"), c = await dbAll("clips");
+  const all = [...p, ...c].sort((a, b) => b.time - a.time);
+  return [...new Set(all.map(x => x.event))];
+}
+
+async function loadTab(){
+  items = await dbAll(tab);
+  const events = [...new Set(items.map(p => p.event))];
+  const sel = $("eventFilter"), keep = sel.value;
+  sel.innerHTML = `<option value="">All albums (${items.length})</option>` + events.map(e => `<option>${escapeHtml(e)}</option>`).join("");
+  if (events.includes(keep)) sel.value = keep;
+  $("zipBtn").style.display = tab === "photos" ? "" : "none";
+  renderGrid();
+}
 
 function renderGrid(){
   urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
   const ev = $("eventFilter").value;
-  shown = photos.filter(p => !ev || p.event === ev);
-  if ($("sortBy").value === "score") shown.sort((a, b) => b.score - a.score || b.time - a.time);
+  shown = items.filter(p => !ev || p.event === ev);
+  const sort = $("sortBy").value;
+  if (sort === "score") shown.sort((a, b) => (b.score || 0) - (a.score || 0) || b.time - a.time);
+  else if (sort === "loved") shown.sort((a, b) => (b.liked || 0) - (a.liked || 0) || (b.score || 0) - (a.score || 0));
   else shown.sort((a, b) => b.time - a.time);
 
   const grid = $("grid");
   grid.innerHTML = "";
-  $("empty").style.display = shown.length ? "none" : "block";
+  const empty = $("empty");
+  if (!shown.length){
+    empty.style.display = "block";
+    empty.innerHTML = tab === "reels"
+      ? `No reels yet.<br><br><button class="primary" id="emptyMake">✨ Make a reel</button>`
+      : tab === "clips" ? "No clips yet. Turn on “Also record short clips” before you start." : "No photos yet. Start catching moments!";
+    const m = $("emptyMake"); if (m) m.onclick = openReelMaker;
+    return;
+  }
+  empty.style.display = "none";
+  if (tab === "reels"){
+    const mk = document.createElement("button");
+    mk.className = "primary"; mk.textContent = "✨ Make a new reel"; mk.style.gridColumn = "1 / -1";
+    mk.onclick = openReelMaker; grid.appendChild(mk);
+  }
   shown.forEach((p, i) => {
-    const u = URL.createObjectURL(p.blob); urls.push(u);
     const fig = document.createElement("figure");
-    fig.innerHTML = `<img loading="lazy" src="${u}" alt=""><span class="score">${p.score}</span>`;
+    if (tab === "photos"){
+      const u = URL.createObjectURL(p.blob); urls.push(u);
+      fig.innerHTML = `<img loading="lazy" src="${u}" alt="">${p.liked === 1 ? '<span class="badge">❤️</span>' : ""}<span class="score">${p.score}</span>`;
+    } else if (tab === "clips"){
+      const u = p.thumb ? URL.createObjectURL(p.thumb) : ""; if (u) urls.push(u);
+      fig.innerHTML = `${u ? `<img loading="lazy" src="${u}" alt="">` : ""}<span class="play">▶</span><span class="score">${p.score}</span>`;
+    } else {
+      fig.className = "tall";
+      const u = p.thumb ? URL.createObjectURL(p.thumb) : ""; if (u) urls.push(u);
+      fig.innerHTML = `${u ? `<img loading="lazy" src="${u}" alt="">` : ""}<span class="play">▶</span><span class="score">${Math.round(p.duration || 0)}s</span>`;
+    }
     fig.onclick = () => openViewer(i);
     grid.appendChild(fig);
   });
 }
 
-function fileName(p){
-  const d = new Date(p.time);
-  const pad = n => String(n).padStart(2, "0");
-  const ev = (p.event || "moment").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "_") || "moment";
-  return `${ev}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${p.id}.jpg`;
-}
+function stamp(t){ const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+function extOf(blob){ return (blob.type || "").includes("mp4") ? "mp4" : (blob.type || "").includes("webm") ? "webm" : "jpg"; }
+function fileName(p, kind){ return `${safeName(p.event)}_${kind || tab}_${stamp(p.time)}_${p.id}.${extOf(p.blob)}`; }
 
 function openViewer(i){
   viewIndex = i;
   const p = shown[i];
-  $("viewerImg").src = urls[i];
-  $("viewerInfo").textContent = `${p.event} · ${new Date(p.time).toLocaleString("en-IN")} · moment score ${p.score} · ${i + 1} of ${shown.length}`;
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = URL.createObjectURL(p.blob);
+  const box = $("viewerMedia");
+  if (tab === "photos") box.innerHTML = `<img src="${viewerUrl}" alt="">`;
+  else box.innerHTML = `<video src="${viewerUrl}" controls autoplay playsinline loop></video>`;
+  if (tab === "clips"){ const v = box.querySelector("video"); v.addEventListener("loadedmetadata", () => { try { v.currentTime = Math.max(0, (p.offset || 0) - 1); } catch(e){} }, { once: true }); }
+  const isPhoto = tab === "photos";
+  $("loveBtn").style.display = isPhoto ? "" : "none";
+  $("nopeBtn").style.display = isPhoto ? "" : "none";
+  $("loveBtn").textContent = p.liked === 1 ? "❤️ Loved" : "❤️";
+  $("nopeBtn").textContent = p.liked === -1 ? "👎 Noted" : "👎";
+  const what = tab === "reels" ? `reel · ${Math.round(p.duration || 0)} s` : `moment score ${p.score}`;
+  $("viewerInfo").textContent = `${p.event} · ${new Date(p.time).toLocaleString("en-IN")} · ${what} · ${i + 1} of ${shown.length}`;
   $("viewer").classList.add("on");
 }
-$("closeViewer").onclick = () => $("viewer").classList.remove("on");
+function closeViewer(){
+  $("viewer").classList.remove("on");
+  $("viewerMedia").innerHTML = "";
+  if (viewerUrl){ URL.revokeObjectURL(viewerUrl); viewerUrl = null; }
+}
+$("closeViewer").onclick = closeViewer;
 $("prevBtn").onclick = () => { if (viewIndex > 0) openViewer(viewIndex - 1); };
 $("nextBtn").onclick = () => { if (viewIndex < shown.length - 1) openViewer(viewIndex + 1); };
 
@@ -590,37 +1011,58 @@ function download(blob, name){
   const a = document.createElement("a");
   const u = URL.createObjectURL(blob);
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 5000);
+  setTimeout(() => URL.revokeObjectURL(u), 10000);
+}
+async function shareBlob(blob, name, title){
+  const file = new File([blob], name, { type: blob.type || "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try { await navigator.share({ files: [file], title }); return; } catch(e){ if (e && e.name === "AbortError") return; }
+  }
+  download(blob, name);
 }
 
-$("downloadBtn").onclick = () => { const p = shown[viewIndex]; download(p.blob, fileName(p)); };
-$("shareBtn").onclick = async () => {
-  const p = shown[viewIndex];
-  const file = new File([p.blob], fileName(p), { type: "image/jpeg" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })){
-    try { await navigator.share({ files: [file], title: p.event }); } catch(e){}
-  } else download(p.blob, fileName(p));
-};
+/* ---- Feedback that teaches the taste model ---- */
+async function setLiked(p, value){
+  p.liked = value;
+  await dbPut("photos", p);
+  if (p.f){
+    if (value === 0) await taste.remove("p" + p.id);
+    else await taste.add({ key: "p" + p.id, f: p.f, emb: p.emb || null, label: value === 1 ? 1 : 0, w: 1 });
+  }
+  renderTasteStatus();
+}
+async function softSignal(p, label){   // shares, saves and deletes count a little
+  if (!p.f || p.liked) return;
+  const ex = taste.ex.find(e => e.key === "p" + p.id);
+  if (ex && ex.w >= 1) return;
+  await taste.add({ key: "p" + p.id, f: p.f, emb: p.emb || null, label, w: 0.5 });
+}
+
+$("loveBtn").onclick = async () => { const p = shown[viewIndex]; await setLiked(p, p.liked === 1 ? 0 : 1); openViewer(viewIndex); };
+$("nopeBtn").onclick = async () => { const p = shown[viewIndex]; await setLiked(p, p.liked === -1 ? 0 : -1); openViewer(viewIndex); };
+$("downloadBtn").onclick = async () => { const p = shown[viewIndex]; download(p.blob, fileName(p)); if (tab === "photos") softSignal(p, 1); };
+$("shareBtn").onclick = async () => { const p = shown[viewIndex]; if (tab === "photos") softSignal(p, 1); await shareBlob(p.blob, fileName(p), p.event); };
 $("deleteBtn").onclick = async () => {
   const p = shown[viewIndex];
-  if (!confirm("Delete this photo? This cannot be undone.")) return;
-  await dbDelete(p.id);
-  photos = photos.filter(x => x.id !== p.id);
-  $("viewer").classList.remove("on");
+  if (!confirm("Delete this? This cannot be undone.")) return;
+  if (tab === "photos") await softSignal(p, 0);
+  await dbDelete(tab, p.id);
+  items = items.filter(x => x.id !== p.id);
+  closeViewer();
   renderGrid();
 };
 
 $("eventFilter").onchange = renderGrid;
 $("sortBy").onchange = renderGrid;
 $("backHome").onclick = () => { show("home"); refreshCount(); };
-$("openGallery").onclick = openGallery;
+$("openGallery").onclick = () => openGallery();
 
 $("deleteAllBtn").onclick = async () => {
   if (!shown.length) return;
-  if (!confirm(`Delete all ${shown.length} photos shown? This cannot be undone.`)) return;
-  for (const p of shown) await dbDelete(p.id);
+  if (!confirm(`Delete all ${shown.length} shown? This cannot be undone.`)) return;
+  for (const p of shown) await dbDelete(tab, p.id);
   const gone = new Set(shown.map(p => p.id));
-  photos = photos.filter(p => !gone.has(p.id));
+  items = items.filter(p => !gone.has(p.id));
   renderGrid();
 };
 
@@ -629,22 +1071,419 @@ function loadScript(src){
 }
 $("zipBtn").onclick = async () => {
   if (!shown.length) return;
-  const btn = $("zipBtn"); const old = btn.textContent;
+  const btn = $("zipBtn"), old = btn.textContent;
   btn.disabled = true; btn.textContent = "Preparing…";
   try {
     if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
     const zip = new JSZip();
     shown.forEach(p => zip.file(fileName(p), p.blob));
     const out = await zip.generateAsync({ type: "blob" });
-    const ev = $("eventFilter").value || "All_moments";
-    download(out, ev.replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "_") + ".zip");
+    download(out, safeName($("eventFilter").value || "All_moments") + ".zip");
   } catch (e) { alert("Could not make the ZIP: " + (e.message || e)); }
   btn.disabled = false; btn.textContent = old;
 };
 
+/* =====================================================================
+   TEACH SCREEN
+   ===================================================================== */
+let teachList = [], teachIdx = 0, teachUrl = null;
+async function openTeach(){
+  show("teach");
+  const all = await dbAll("photos");
+  teachList = all.filter(p => !p.liked && p.f).sort((a, b) => b.time - a.time);
+  teachIdx = 0;
+  showTeach();
+}
+function showTeach(){
+  const has = teachIdx < teachList.length;
+  $("teachArea").style.display = has ? "" : "none";
+  $("teachDone").style.display = has ? "none" : "block";
+  if (!teachList.length) $("teachDone").textContent = "No new photos to rate. Catch some moments first, then come back.";
+  else $("teachDone").textContent = "All photos reviewed. Catch more moments and come back!";
+  if (!has) return;
+  if (teachUrl) URL.revokeObjectURL(teachUrl);
+  teachUrl = URL.createObjectURL(teachList[teachIdx].blob);
+  $("teachImg").src = teachUrl;
+  $("teachCount").textContent = `${teachIdx + 1} of ${teachList.length} · learned from ${taste.likes} ❤️ and ${taste.dislikes} 👎 so far`;
+}
+async function teachAnswer(v){
+  const p = teachList[teachIdx];
+  if (v) await setLiked(p, v);
+  teachIdx++; showTeach();
+}
+$("openTeach").onclick = openTeach;
+$("teachBack").onclick = () => { show("home"); refreshCount(); };
+$("teachYes").onclick = () => teachAnswer(1);
+$("teachNo").onclick = () => teachAnswer(-1);
+$("teachSkip").onclick = () => teachAnswer(0);
+
+/* =====================================================================
+   MUSIC — made by the app itself, so it is free to use anywhere
+   ===================================================================== */
+const MUSIC = { happy: { bpm: 120 }, dhol: { bpm: 110 }, sweet: { bpm: 80 }, chill: { bpm: 90 }, own: { bpm: 120 }, none: { bpm: 120 } };
+let noiseBuffer = null;
+function noiseBuf(ctx){
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+  noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuffer;
+}
+function env(g, t, a, peak, d){
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+}
+function tone(ctx, out, type, freq, t, a, peak, d, freqEnd){
+  const o = ctx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + a + d);
+  const g = ctx.createGain(); env(g, t, a, peak, d);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + 0.05);
+}
+function noise(ctx, out, t, peak, d, type, freq, q){
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx);
+  const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; if (q) fl.Q.value = q;
+  const g = ctx.createGain(); env(g, t, 0.002, peak, d);
+  s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05);
+}
+const CHORDS = [[261.63, 329.63, 392.00], [196.00, 246.94, 293.66], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63]]; // C G Am F
+const ROOTS  = [65.41, 49.00, 55.00, 43.65];
+const TUMBI  = [783.99, 880.00, 783.99, 659.25, 587.33, 659.25, 783.99, 0, 880.00, 1046.5, 880.00, 783.99, 659.25, 587.33, 523.25, 0];
+
+function scheduleMusic(ctx, out, style, t0, dur){
+  const b = 60 / MUSIC[style].bpm;
+  const totalBeats = Math.ceil(dur / b);
+  for (let k = 0; k < totalBeats; k++){
+    const t = t0 + k * b, bar = Math.floor(k / 4), beat = k % 4;
+    const ch = CHORDS[bar % 4], root = ROOTS[bar % 4];
+    if (style === "happy"){
+      tone(ctx, out, "sine", 150, t, 0.003, 0.9, 0.28, 45);                       // kick
+      if (beat % 2 === 1) noise(ctx, out, t, 0.45, 0.16, "highpass", 1200);        // clap
+      noise(ctx, out, t + b / 2, 0.18, 0.05, "highpass", 7000);                    // hat
+      tone(ctx, out, "triangle", root * 2, t, 0.01, 0.35, b * 0.8);                // bass
+      for (let j = 0; j < 2; j++) tone(ctx, out, "square", ch[(beat * 2 + j) % 3] * 2, t + j * b / 2, 0.005, 0.06, 0.25); // pluck
+    } else if (style === "dhol"){
+      if (beat === 0 || beat === 2) tone(ctx, out, "sine", 120, t, 0.003, 0.95, 0.35, 55);   // dhol bass side
+      tone(ctx, out, "sine", 110, t + b * 0.75, 0.003, 0.6, 0.25, 60);
+      noise(ctx, out, t + b * 0.5, 0.5, 0.08, "bandpass", 900, 2);                           // dhol treble slap
+      noise(ctx, out, t + b * 0.25, 0.22, 0.05, "bandpass", 1400, 3);
+      tone(ctx, out, "sine", 330, t + b * 0.5, 0.002, 0.25, 0.07);
+      for (let j = 0; j < 2; j++){                                                           // tumbi-like riff
+        const fq = TUMBI[(k * 2 + j) % TUMBI.length];
+        if (fq) tone(ctx, out, "square", fq, t + j * b / 2, 0.003, 0.07, 0.14);
+      }
+      if (beat === 0) tone(ctx, out, "sawtooth", root * 2, t, 0.05, 0.08, b * 3.5);         // drone
+    } else if (style === "sweet"){
+      if (beat === 0) ch.forEach(fq => tone(ctx, out, "sine", fq, t, 0.6, 0.07, b * 3.4));   // soft pad
+      for (let j = 0; j < 2; j++) tone(ctx, out, "sine", ch[(beat * 2 + j) % 3] * 4, t + j * b / 2, 0.004, 0.12, 0.7); // music box
+      noise(ctx, out, t + b / 2, 0.05, 0.04, "highpass", 8000);                              // shaker
+      if (beat === 0) tone(ctx, out, "sine", root * 2, t, 0.02, 0.3, b * 3.5);
+    } else if (style === "chill"){
+      if (beat === 0 || beat === 2) tone(ctx, out, "sine", 120, t, 0.004, 0.7, 0.3, 50);
+      if (beat % 2 === 1) noise(ctx, out, t, 0.2, 0.18, "bandpass", 1800, 0.8);
+      noise(ctx, out, t + b * 0.55, 0.08, 0.05, "highpass", 6000);                           // swung hat
+      if (beat === 0) ch.forEach(fq => tone(ctx, out, "triangle", fq, t, 0.08, 0.06, b * 3.6));
+      tone(ctx, out, "triangle", ch[beat % 3] * 2, t + b * 0.5, 0.01, 0.05, 0.5);
+      if (beat === 0) tone(ctx, out, "sine", root * 2, t, 0.02, 0.35, b * 3.5);
+    }
+  }
+}
+
+/* =====================================================================
+   REEL MAKER
+   ===================================================================== */
+let reelBusy = false, ownMusicBuffer = null;
+const W = 720, H = 1280;
+
+async function openReelMaker(){
+  closeViewer();
+  show("reelmaker");
+  const names = await albumNames();
+  const sel = $("reelAlbum"), keep = sel.value || loadSetting("event", "");
+  sel.innerHTML = names.map(e => `<option>${escapeHtml(e)}</option>`).join("") + `<option value="">All albums together</option>`;
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  else sel.selectedIndex = 0;   // latest album
+  $("reelMusic").value = loadSetting("reelMusic", "happy");
+  $("reelLen").value = loadSetting("reelLen", "30");
+  $("ownMusicBox").style.display = $("reelMusic").value === "own" ? "" : "none";
+  $("reelMsg").textContent = names.length ? "" : "No photos or clips yet. Catch some moments first.";
+}
+$("openReels").onclick = openReelMaker;
+$("reelBack").onclick = () => { if (!reelBusy){ show("home"); refreshCount(); } };
+$("reelMusic").onchange = () => { $("ownMusicBox").style.display = $("reelMusic").value === "own" ? "" : "none"; };
+$("ownMusic").onchange = () => { ownMusicBuffer = null; };
+
+function waitFor(cond, timeout){
+  return new Promise(res => {
+    const t0 = performance.now();
+    const check = () => { if (cond() || performance.now() - t0 > timeout) res(cond()); else setTimeout(check, 15); };
+    check();
+  });
+}
+function once(el, ev, timeout){
+  return new Promise(res => {
+    let done = false;
+    const fin = ok => { if (!done){ done = true; res(ok); } };
+    el.addEventListener(ev, () => fin(true), { once: true });
+    el.addEventListener("error", () => fin(false), { once: true });
+    setTimeout(() => fin(false), timeout);
+  });
+}
+
+/* Get a clip ready at the right point: play it fast up to the start, then pause */
+async function prepClip(shot){
+  const v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto";
+  shot.url = URL.createObjectURL(shot.clip.blob);
+  v.src = shot.url;
+  const ok = await once(v, "loadeddata", 6000);
+  if (!ok){ shot.failed = true; return; }
+  if (shot.from > 0.05){
+    v.playbackRate = 8;
+    try { await v.play(); } catch(e){}
+    await waitFor(() => v.currentTime >= shot.from - 0.05 || v.ended, 6000);
+    v.pause();
+  }
+  v.playbackRate = shot.rate;
+  shot.v = v; shot.ready = true;
+}
+
+function planReel(clips, photos, music, length, withStills){
+  const b = 60 / MUSIC[music].bpm;
+  const titleLen = 4 * b, endLen = 4 * b, shotLen = 4 * b, heroLen = 6 * b, stillLen = 2 * b;
+  let room = length - titleLen - endLen;
+  const shots = [];
+  const rankedClips = [...clips].sort((a, b2) => b2.score - a.score);
+  rankedClips.forEach((c, i) => {
+    const hero = i === 0 && c.duration >= 3;
+    const len = hero ? heroLen : shotLen;
+    if (room < len - 0.01) return;
+    const rate = hero ? 0.5 : 1;
+    const real = len * rate;                          // seconds of real footage used
+    const from = clamp((c.offset || 0) - real * 0.45, 0, Math.max(0, (c.duration || real) - real));
+    shots.push({ kind: "clip", clip: c, len, rate, from, time: c.time, cx: c.cx ?? 0.5 });
+    room -= len;
+  });
+  if (withStills){
+    const usedTimes = shots.map(s => s.time);
+    const rankedPhotos = [...photos].filter(p => p.liked !== -1)
+      .sort((a, b2) => ((b2.liked === 1) - (a.liked === 1)) || (b2.score - a.score))
+      .filter(p => !usedTimes.some(t => Math.abs(t - p.time) < 4000));   // skip photos of the same moment as a clip
+    for (const p of rankedPhotos){
+      if (room < stillLen - 0.01) break;
+      shots.push({ kind: "still", photo: p, len: stillLen, time: p.time, cx: p.cx ?? 0.5 });
+      room -= stillLen;
+    }
+  }
+  shots.sort((a, b2) => a.time - b2.time);           // tell the story in order
+  return { shots, titleLen, endLen, beat: b };
+}
+
+function drawCover(ctx, src, sw, sh, cx, zoom){
+  if (!sw || !sh) return;
+  const scale = Math.max(W / sw, H / sh) * zoom;
+  const dw = sw * scale, dh = sh * scale;
+  let dx = W / 2 - cx * dw;
+  dx = Math.min(0, Math.max(W - dw, dx));
+  const dy = (H - dh) / 2;
+  ctx.drawImage(src, dx, dy, dw, dh);
+}
+function wrapText(ctx, text, x, y, maxW, lineH){
+  const words = String(text).split(/\s+/); let line = "", lines = [];
+  for (const w of words){ const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line);
+  lines = lines.slice(0, 3);
+  const top = y - (lines.length - 1) * lineH / 2;
+  lines.forEach((l, i) => ctx.fillText(l, x, top + i * lineH));
+}
+
+async function makeReel(){
+  if (reelBusy) return;
+  const album = $("reelAlbum").value, music = $("reelMusic").value, length = +$("reelLen").value;
+  saveSetting("reelMusic", music); saveSetting("reelLen", String(length));
+  const msg = t => $("reelMsg").textContent = t;
+
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ msg("This browser can't make videos. Please use Chrome."); return; }
+  // H.264 MP4 first: it is what Instagram and WhatsApp accept most reliably
+  const outMime = pickMime(["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,opus",
+                            "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"]);
+
+  const clips = (await dbAll("clips")).filter(c => !album || c.event === album);
+  const photos = (await dbAll("photos")).filter(p => !album || p.event === album);
+  if (!clips.length && !photos.length){ msg("No moments in this album yet."); return; }
+
+  if (music === "own"){
+    const file = $("ownMusic").files[0];
+    if (!file){ msg("Choose a music file first, or pick another music option."); return; }
+  }
+
+  const plan = planReel(clips, photos, music, length, $("reelStills").checked);
+  if (!plan.shots.length){ msg("Not enough moments yet. Catch a few more and try again."); return; }
+
+  reelBusy = true; $("makeReelBtn").disabled = true;
+  requestWakeLock();
+  const box = $("reelPreviewBox"); box.style.display = "block";
+  msg("Getting your moments ready…");
+
+  const canvas = $("reelCanvas");
+  const ctx = canvas.getContext("2d");
+  let audioCtx = null, recorder = null;
+  const cleanup = [];
+  try {
+    // Stills and the first clips are prepared before recording starts
+    for (const s of plan.shots){
+      if (s.kind === "still"){
+        s.bmp = await createImageBitmap(s.photo.blob); s.ready = true;
+      }
+    }
+    const clipShots = plan.shots.filter(s => s.kind === "clip");
+    await Promise.all(clipShots.slice(0, 2).map(s => (s.prep = prepClip(s))));
+
+    // Background for title and end cards: the best photo, blurred
+    const heroPhoto = [...photos].sort((a, b) => ((b.liked === 1) - (a.liked === 1)) || (b.score - a.score))[0];
+    let heroBmp = null;
+    if (heroPhoto) heroBmp = await createImageBitmap(heroPhoto.blob);
+    else if (clipShots[0] && clipShots[0].clip.thumb) heroBmp = await createImageBitmap(clipShots[0].clip.thumb);
+
+    // Timeline
+    let t = plan.titleLen;
+    for (const s of plan.shots){ s.start = t; t += s.len; }
+    const total = t + plan.endLen;
+
+    // Audio
+    const tracks = [...canvas.captureStream(30).getVideoTracks()];
+    if (music !== "none"){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+      const dest = audioCtx.createMediaStreamDestination();
+      const comp = audioCtx.createDynamicsCompressor();
+      const master = audioCtx.createGain(); master.gain.value = 0.8;
+      const monitor = audioCtx.createGain(); monitor.gain.value = 0.5;
+      master.connect(comp); comp.connect(dest); comp.connect(monitor); monitor.connect(audioCtx.destination);
+      const at = audioCtx.currentTime + 0.15;
+      if (music === "own"){
+        if (!ownMusicBuffer) ownMusicBuffer = await audioCtx.decodeAudioData(await $("ownMusic").files[0].arrayBuffer());
+        const src = audioCtx.createBufferSource(); src.buffer = ownMusicBuffer; src.connect(master);
+        src.start(at); src.stop(at + total);
+      } else {
+        scheduleMusic(audioCtx, master, music, at, total);
+      }
+      master.gain.setValueAtTime(0.8, at + total - 1.5);
+      master.gain.linearRampToValueAtTime(0.0001, at + total);
+      tracks.push(...dest.stream.getAudioTracks());
+      // wait until the music actually starts so picture and sound line up
+      await waitFor(() => audioCtx.currentTime >= at, 1000);
+    }
+
+    const chunks = [];
+    recorder = new MediaRecorder(new MediaStream(tracks), outMime ? { mimeType: outMime, videoBitsPerSecond: 5000000 } : { videoBitsPerSecond: 5000000 });
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => recorder.onstop = r);
+    recorder.start(500);
+    msg("Making your reel… keep the screen on.");
+
+    const t0 = performance.now();
+    let current = -1;
+    const dateText = new Date(plan.shots[0].time).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+    const title = album || "Our moments";
+
+    const drawCard = (el, len, isEnd) => {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      if (heroBmp){
+        ctx.save(); ctx.filter = "blur(24px) brightness(0.55)";
+        drawCover(ctx, heroBmp, heroBmp.width, heroBmp.height, 0.5, 1.15 + 0.05 * el / len);
+        ctx.restore();
+      }
+      const a = clamp(el / 0.5);
+      ctx.globalAlpha = a; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (!isEnd){
+        ctx.font = "bold 72px system-ui, sans-serif";
+        wrapText(ctx, title, W / 2, H / 2 - 40, W - 120, 84);
+        ctx.font = "36px system-ui, sans-serif"; ctx.fillStyle = "#ffd27a";
+        ctx.fillText(dateText, W / 2, H / 2 + 110);
+      } else {
+        ctx.font = "bold 56px system-ui, sans-serif";
+        ctx.fillText("Caught candidly 📸", W / 2, H / 2 - 30);
+        ctx.font = "34px system-ui, sans-serif"; ctx.fillStyle = "#ffd27a";
+        ctx.fillText("by Moment Catcher", W / 2, H / 2 + 40);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    await new Promise(resolve => {
+      const frame = () => {
+        const el = (performance.now() - t0) / 1000;
+        $("reelProgressFill").style.width = clamp(el / total) * 100 + "%";
+        if (el >= total){ resolve(); return; }
+
+        if (el < plan.titleLen){ drawCard(el, plan.titleLen, false); }
+        else if (el >= total - plan.endLen){ drawCard(el - (total - plan.endLen), plan.endLen, true); }
+        else {
+          let i = plan.shots.findIndex(s => el >= s.start && el < s.start + s.len);
+          if (i < 0) i = plan.shots.length - 1;
+          const s = plan.shots[i];
+          if (i !== current){
+            const prev = plan.shots[current];
+            if (prev && prev.v){ prev.v.pause(); }
+            current = i;
+            if (s.kind === "clip" && s.ready && s.v){ s.v.playbackRate = s.rate; s.v.play().catch(()=>{}); }
+            // get the next two clips ready in the background
+            for (const n of plan.shots.slice(i + 1, i + 3)) if (n.kind === "clip" && !n.prep) n.prep = prepClip(n);
+          } else if (s.kind === "clip" && s.ready && s.v && s.v.paused && !s.v.ended){
+            s.v.playbackRate = s.rate; s.v.play().catch(()=>{});   // it became ready late
+          }
+          const local = el - s.start, p = local / s.len;
+          if (s.kind === "clip" && s.ready && s.v && s.v.videoWidth){
+            drawCover(ctx, s.v, s.v.videoWidth, s.v.videoHeight, s.cx, 1.02 + 0.05 * p);
+          } else if (s.kind === "still" && s.bmp){
+            drawCover(ctx, s.bmp, s.bmp.width, s.bmp.height, s.cx, 1.05 + 0.10 * p);   // slow zoom
+          }
+          if (local < 0.18){ ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - local / 0.18)})`; ctx.fillRect(0, 0, W, H); } // beat flash
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+
+    recorder.stop();
+    await stopped;
+    const blob = new Blob(chunks, { type: (outMime || "video/webm").split(";")[0] });
+    const thumb = await new Promise(r => {
+      const c = document.createElement("canvas"); c.width = 270; c.height = 480;
+      const tx = c.getContext("2d");
+      const mid = plan.shots[Math.floor(plan.shots.length / 2)];
+      const src = mid.bmp || heroBmp;
+      if (src){ const sc = Math.max(270 / src.width, 480 / src.height); tx.drawImage(src, (270 - src.width * sc) / 2, (480 - src.height * sc) / 2, src.width * sc, src.height * sc); }
+      c.toBlob(r, "image/jpeg", 0.8);
+    });
+    await dbAdd("reels", { time: Date.now(), event: album || "All albums", blob, thumb, duration: total, music });
+    msg(blob.type.includes("webm")
+      ? "Reel ready! (Your phone saved it as WebM. If Instagram doesn't accept it, update Chrome and make it again.)"
+      : "Reel ready!");
+    await openGallery("reels");
+    openViewer(0);
+  } catch (e) {
+    console.error(e);
+    msg("Something went wrong while making the reel: " + (e.message || e));
+    try { if (recorder && recorder.state !== "inactive") recorder.stop(); } catch(_){}
+  } finally {
+    for (const s of plan.shots){
+      if (s.v){ s.v.pause(); s.v.removeAttribute("src"); s.v.load(); }
+      if (s.url) URL.revokeObjectURL(s.url);
+      if (s.bmp && s.bmp.close) s.bmp.close();
+    }
+    if (audioCtx) audioCtx.close().catch(()=>{});
+    reelBusy = false; $("makeReelBtn").disabled = false;
+    box.style.display = "none";
+    if (!running && wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+  }
+}
+$("makeReelBtn").onclick = makeReel;
+
 /* ---------- Boot ---------- */
 (async () => {
-  try { db = await openDB(); await refreshCount(); }
+  try { db = await openDB(); await taste.load(); await refreshCount(); }
   catch (e) { $("status").textContent = "Storage is not available in this browser."; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     $("status").textContent = "This browser cannot use the camera. Open the link in Chrome on Android.";
