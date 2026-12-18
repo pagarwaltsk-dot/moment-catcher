@@ -139,6 +139,7 @@
         <option value="4k">4K (sharper, more battery and storage)</option>
       </select>
 
+      <label class="check"><input type="checkbox" id="phoneCam" checked> 📷 Take the final photo with the phone's real photo camera (best quality)</label>
       <label class="check"><input type="checkbox" id="enhanceOn" checked> ✨ Auto-enhance photos (brighter, clearer, iPhone-style look)</label>
       <label class="check"><input type="checkbox" id="clipsOn" checked> Also record short clips for reels</label>
       <label class="check"><input type="checkbox" id="petsOn" checked> Catch cute pet moments (dogs, cats, birds)</label>
@@ -320,12 +321,13 @@ function enhance(base, others, w, h, face, strength){
 
   // 1b. Remove colour speckles: smooth colour, keep detail in brightness
   {
-    const Y = new Float32Array(N), U = new Float32Array(N), V = new Float32Array(N);
-    for (let i = 0; i < N; i++){ const y = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i]; Y[i] = y; U[i] = B[i] - y; V[i] = R[i] - y; }
-    const Ub = boxBlur(U, w, h, 2), Vb = boxBlur(V, w, h, 2);
+    const Y = new Float32Array(N), CR = new Float32Array(N), CG = new Float32Array(N), CB = new Float32Array(N);
+    for (let i = 0; i < N; i++){ const y = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i]; Y[i] = y; CR[i] = R[i] - y; CG[i] = G[i] - y; CB[i] = B[i] - y; }
+    const br = boxBlur(CR, w, h, 2), bg = boxBlur(CG, w, h, 2), bb = boxBlur(CB, w, h, 2);
     for (let i = 0; i < N; i++){
-      const y = Y[i], v = Vb[i], u = Ub[i];
-      R[i] = y + v; B[i] = y + u; G[i] = (y - 0.299 * R[i] - 0.114 * B[i]) / 0.587;
+      // in very dark areas colour is mostly noise: fade it out instead of spreading it
+      const fade = Math.min(1, Y[i] / 0.06);
+      R[i] = Math.max(0, Y[i] + br[i] * fade); G[i] = Math.max(0, Y[i] + bg[i] * fade); B[i] = Math.max(0, Y[i] + bb[i] * fade);
     }
   }
 
@@ -391,15 +393,18 @@ function enhance(base, others, w, h, face, strength){
     const fy = (y + 0.5) / S - 0.5;
     for (let x = 0; x < w; x++){
       const i = y * w + x, fx = (x + 0.5) / S - 0.5;
-      const b = sample(illum, fx, fy) * ev;
-      let gain = ev;
-      if (b < 0.5) gain *= 1 + 0.6 * k * Math.pow((0.5 - b) / 0.5, 1.3);   // shadows up
-      if (b > 0.72) gain *= 1 - 0.22 * k * Math.min(1, (b - 0.72) / 0.28); // highlights down
-      // clarity: a little extra local contrast
-      const l = L[i] * gain;
-      const md = sample(detailBase, fx, fy) * gain;
-      const add = 0.2 * k * (l - md);
-      R[i] = R[i] * gain + add; G[i] = G[i] * gain + add; B[i] = B[i] * gain + add;
+      const l = Math.max(0, Math.min(1.2, L[i]));
+      const b = sample(illum, fx, fy);
+      // Lift only pixels that are dark themselves, so bright walls next to dark clothes don't glow
+      const bEff = Math.max(b, l);
+      let g = ev;
+      if (bEff < 0.5) g *= 1 + 0.45 * k * Math.pow((0.5 - bEff) / 0.5, 1.3);
+      // brightening that never burns out highlights
+      let nl = g >= 1 ? l * g / (1 + (g - 1) * Math.min(l, 1)) : l * g;
+      if (b > 0.72) nl *= 1 - 0.18 * k * Math.min(1, (b - 0.72) / 0.28);
+      nl += 0.15 * k * (l - sample(detailBase, fx, fy));           // a little clarity
+      const ratio = l > 0.004 ? Math.max(0, Math.min(3, nl / l)) : g;
+      R[i] *= ratio; G[i] *= ratio; B[i] *= ratio;
     }
   }
 
@@ -411,7 +416,7 @@ function enhance(base, others, w, h, face, strength){
     const l = 0.299 * r + 0.587 * g + 0.114 * b;
     const sat = mx > 0 ? (mx - mn) / mx : 0;
     const skin = r > g && g > b && (r - b) > 0.06 && (g - b) / Math.max(r - b, 1e-4) > 0.25 && (g - b) / Math.max(r - b, 1e-4) < 0.75;
-    let vib = 0.26 * k * (1 - sat) * (skin ? 0.35 : 1);
+    let vib = 0.26 * k * (1 - sat) * (skin ? 0.35 : 1) * Math.min(1, l / 0.15);
     r = l + (r - l) * (1 + vib); g = l + (g - l) * (1 + vib); b = l + (b - l) * (1 + vib);
     r *= 1 + 0.025 * k; b *= 1 - 0.025 * k;                         // slight warmth
     r = tone(r, k); g = tone(g, k); b = tone(b, k);
@@ -635,6 +640,7 @@ $("aiView").checked     = loadSetting("aiview", "0") === "1";
 $("clipsOn").checked    = loadSetting("clips", "1") === "1";
 $("petsOn").checked     = loadSetting("pets", "1") === "1";
 $("enhanceOn").checked  = loadSetting("enhance", "1") === "1";
+$("phoneCam").checked   = loadSetting("phonecam", "1") === "1";
 $("quality").value      = loadSetting("quality", "hd");
 
 /* ---------- Photo enhancer (runs in a background worker) ---------- */
@@ -724,6 +730,32 @@ let recentThumbs = [];
 let savedPhotos = 0, savedClips = 0;
 let tick = 0, lastEmb = null, lastPets = [], lastPetsAt = 0, lastF = null, lastBgAt = 0;
 let recMime = "", slots = [], clipCooldownUntil = 0;
+let imageCapture = null, photoSettings = {}, photoPending = null, photoFails = 0;
+
+/* The phone's own photo camera gives far better photos than a frame from the video feed */
+async function setupPhotoCamera(){
+  imageCapture = null; photoSettings = {}; photoFails = 0;
+  if (!$("phoneCam").checked || !("ImageCapture" in window) || !stream) return;
+  try {
+    imageCapture = new ImageCapture(stream.getVideoTracks()[0]);
+    const caps = await imageCapture.getPhotoCapabilities().catch(() => null);
+    if (caps){
+      if (caps.fillLightMode && caps.fillLightMode.includes("off")) photoSettings.fillLightMode = "off";   // never flash at guests
+      if (caps.imageWidth && caps.imageWidth.max && caps.imageHeight && caps.imageHeight.max){
+        photoSettings.imageWidth = caps.imageWidth.max; photoSettings.imageHeight = caps.imageHeight.max;
+      }
+    }
+  } catch (e) { imageCapture = null; }
+}
+function takePhotoSafe(){
+  if (!imageCapture) return null;
+  const shot = imageCapture.takePhoto(photoSettings)
+    .catch(() => imageCapture ? imageCapture.takePhoto().catch(() => null) : null);
+  return Promise.race([shot, sleep(4000).then(() => null)]).then(b => {
+    if (!b || b.size < 30000){ if (++photoFails >= 3) imageCapture = null; return null; }   // give up after 3 failures
+    photoFails = 0; return b;
+  });
+}
 
 function pickMime(list){
   if (!window.MediaRecorder) return null;
@@ -741,6 +773,7 @@ async function start(){
   saveSetting("clips", $("clipsOn").checked ? "1" : "0");
   saveSetting("pets", $("petsOn").checked ? "1" : "0");
   saveSetting("enhance", $("enhanceOn").checked ? "1" : "0");
+  saveSetting("phonecam", $("phoneCam").checked ? "1" : "0");
   saveSetting("quality", $("quality").value);
   enhanceOn = $("enhanceOn").checked;
   level = LEVELS[$("sensitivity").value];
@@ -761,6 +794,7 @@ async function start(){
     });
     video.srcObject = stream;
     await video.play();
+    await setupPhotoCamera();
   } catch (e) {
     $("status").textContent = "Could not start: " + (e.message || e) + ". Please allow camera access and try again.";
     $("startBtn").disabled = false;
@@ -1065,6 +1099,7 @@ function analyse(now){
     if (now >= momentEnd){ momentEnd = 0; finishMoment(); }
   } else if (score >= level.threshold && now >= cooldownUntil){
     momentEnd = now + MOMENT_WINDOW_MS;
+    if (!photoPending) photoPending = takePhotoSafe();
     bestScore = score; bestInfo = { ...info, emb: lastEmb };
     grabFrame();
   }
@@ -1103,8 +1138,9 @@ function diff(a, b){ let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs
 
 async function finishMoment(){
   const now = performance.now();
+  const pending = photoPending; photoPending = null;
   const t = thumbOf(bestCanvas);
-  if (recentThumbs.some(r => diff(r, t) < DUPLICATE_LIMIT)){ cooldownUntil = now + 1500; return; }
+  if (recentThumbs.some(r => diff(r, t) < DUPLICATE_LIMIT)){ cooldownUntil = now + 1500; if (pending) pending.catch(() => {}); return; }
   recentThumbs.push(t); if (recentThumbs.length > 6) recentThumbs.shift();
   cooldownUntil = now + level.cooldown;
 
@@ -1115,12 +1151,15 @@ async function finishMoment(){
   const extras = enhanceOn ? extraCanvases.slice(0, extraCount).map(c => c.getContext("2d").getImageData(0, 0, w, h)) : [];
   const orig = await new Promise(r => bestCanvas.toBlob(r, "image/jpeg", 0.92));
   if (!orig) return;
-  let blob = orig, keepOrig = null;
-  if (baseData){
-    const out = await runEnhance(baseData, extras, info.faceBox, 1);
+  let blob = orig, keepOrig = null, source = "video";
+  const camBlob = pending ? await pending : null;
+  if (camBlob){
+    blob = camBlob; source = "camera";      // already processed by the phone, so no auto-enhance
+  } else if (baseData){
+    const out = await runEnhance(baseData, extras, info.faceBox, 0.75);
     if (out){ const eb = await imageDataToBlob(out); if (eb){ blob = eb; keepOrig = orig; } }
   }
-  await dbAdd("photos", { time: Date.now(), event: eventName, score: Math.round(score * 100), blob, orig: keepOrig,
+  await dbAdd("photos", { time: Date.now(), event: eventName, score: Math.round(score * 100), blob, orig: keepOrig, source,
                           f: info.f, emb: info.emb, cx: info.cx, liked: 0 });
 
   savedPhotos++; updateCount();
@@ -1295,7 +1334,7 @@ async function shareBlob(blob, name, title){
 async function enhancePhoto(p){
   const src = p.orig || p.blob;               // always enhance from the untouched original
   const img = await blobToImageData(src);
-  const out = await runEnhance(img, [], null, 1);
+  const out = await runEnhance(img, [], null, 0.75);
   if (!out) throw new Error("enhancer did not run");
   const nb = await imageDataToBlob(out);
   p.orig = src; p.blob = nb;
